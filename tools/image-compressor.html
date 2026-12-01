@@ -12,12 +12,12 @@
   <meta name="author" content="Kimosabe Tools">
   
   <meta property="og:title" content="Compress Images Online – Fast & Private | Kimosabe Tools">
-  <meta property="og:description" content="Reduce image size 100% locally in your browser. No server uploads, no tracking.">
+  <meta property="og:description" content="Reduce image size 100% locally in your browser. Your photos are never uploaded.">
   <meta property="og:image" content="https://kimosabetools.com/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Kimosabe Tools — free in-browser image compressor">
-  <meta property="og:url" content="https://kimosabetools.com/tools/image-compressor.html">
+  <meta property="og:url" content="https://kimosabetools.com/tools/image-compressor">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kimosabe Tools">
   <meta property="og:locale" content="en_US">
@@ -50,14 +50,27 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- PERF: font CSS loads without blocking first paint. Text shows immediately
+       in a size-matched fallback, then Inter swaps in. -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"></noscript>
 
   <link rel="stylesheet" href="../assets/css/style.css">
 
-  <!-- Smarter image compression — handles quality iteration & never returns a bigger file -->
-  <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+  <!-- PERF: the compression library is no longer loaded here. It is fetched the
+       moment the visitor reaches for the upload area (see loadCompressor below). -->
+  <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
   
   <style>
+    /* PERF: fallback font with Inter's proportions, so the swap to Inter barely moves the layout */
+    @font-face {
+      font-family: 'Inter Fallback';
+      src: local('Arial');
+      size-adjust: 107%; ascent-override: 90%; descent-override: 22.5%; line-gap-override: 0%;
+    }
+    body { font-family: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
     /* ── Controls Panel ── */
     .controls-panel {
       background: white;
@@ -338,9 +351,10 @@
     html[dir="rtl"] #lang-switcher select { padding: 0.5rem 1rem 0.5rem 2rem; background-position: left 0.8rem center; }
   </style>
 
-  <!-- Google AdSense -->
+  <!-- Google AdSense (disabled): replace ca-pub-XXXXXXXXXXXXXXXX with your real publisher ID, then remove these comment markers.
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX"
        crossorigin="anonymous"></script>
+  -->
 
   <!-- Structured Data: WebApplication + BreadcrumbList + FAQ -->
   <script type="application/ld+json">
@@ -350,7 +364,7 @@
       {
         "@type": "WebApplication",
         "name": "Image Compressor",
-        "url": "https://kimosabetools.com/tools/image-compressor.html",
+        "url": "https://kimosabetools.com/tools/image-compressor",
         "description": "Compress JPG, PNG, and WebP images with a live preview slider. Browser-based, no uploads, completely free.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
@@ -371,7 +385,7 @@
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://kimosabetools.com/" },
           { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://kimosabetools.com/index.html#tools" },
-          { "@type": "ListItem", "position": 3, "name": "Image Compressor", "item": "https://kimosabetools.com/tools/image-compressor.html" }
+          { "@type": "ListItem", "position": 3, "name": "Image Compressor", "item": "https://kimosabetools.com/tools/image-compressor" }
         ]
       },
       {
@@ -409,7 +423,7 @@
     <div class="nav-container">
       <a href="../index.html" class="nav-logo">
         <div class="nav-logo-img">
-          <img src="https://kimosabetools.com/favicon-16x16.png" alt="Kimosabe Tools Logo" width="40" height="40">
+          <img src="https://kimosabetools.com/favicon-32x32.png" alt="Kimosabe Tools logo" width="40" height="40" decoding="async">
         </div>
         <span>Kimosabe Tools</span>
       </a>
@@ -427,7 +441,7 @@
   <main class="container">
   <!-- AD_TOP_INJECTED -->
 
-  <!-- Ad: above tool -->
+  <!-- AD SLOT TOP_SLOT_ID (disabled until real AdSense IDs are set). When enabling, give the wrapper a min-height so the page does not jump.
   <div style="max-width:1200px;margin:0 auto 1.5rem;padding:0 1.5rem;text-align:center;">
     <ins class="adsbygoogle"
          style="display:block"
@@ -437,6 +451,7 @@
          data-full-width-responsive="true"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
+  -->
 
     <!-- Tool Header -->
     <div class="tool-header">
@@ -645,7 +660,7 @@
     </nav>
     <!-- AD_BOTTOM_INJECTED -->
 
-  <!-- Ad: below results -->
+  <!-- AD SLOT BOTTOM_SLOT_ID (disabled until real AdSense IDs are set). When enabling, give the wrapper a min-height so the page does not jump.
   <div style="max-width:1200px;margin:2rem auto 0;padding:0 1.5rem;text-align:center;">
     <ins class="adsbygoogle"
          style="display:block"
@@ -655,6 +670,7 @@
          data-full-width-responsive="true"></ins>
     <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   </div>
+  -->
 
 </main>
 
@@ -663,7 +679,7 @@
     <div class="footer-content">
       <div class="footer-logo">
         <div class="footer-logo-img">
-          <img src="https://kimosabetools.com/favicon-32x32.png" alt="Kimosabe Tools Logo" width="60" height="60">
+          <img src="https://kimosabetools.com/favicon-32x32.png" alt="Kimosabe Tools logo" width="60" height="60" loading="lazy" decoding="async">
         </div>
         <div class="footer-logo-text">Kimosabe Tools</div>
       </div>
@@ -737,7 +753,37 @@
       } catch (_) { return false; }
     })();
 
+    // ─── Compression library, loaded on demand ────────────────────────────
+    // Fetching it during page load delayed the first paint for every visitor.
+    // Now it starts downloading when the visitor reaches for the upload area,
+    // so it is normally ready before they have picked a file.
+    const LIB_URLS = [
+      'https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js',
+      'https://unpkg.com/browser-image-compression@2.0.2/dist/browser-image-compression.js'
+    ];
+    let libPromise = null;
+    function loadCompressor() {
+      if (typeof imageCompression !== 'undefined') return Promise.resolve();
+      if (!libPromise) {
+        libPromise = LIB_URLS.reduce((chain, src) => chain.catch(() => new Promise((resolve, reject) => {
+          const el = document.createElement('script');
+          el.src = src;
+          el.onload = () => (typeof imageCompression !== 'undefined' ? resolve() : reject(new Error('load')));
+          el.onerror = () => reject(new Error('load'));
+          document.head.appendChild(el);
+        })), Promise.reject(new Error('start'))).catch(() => {
+          libPromise = null; // allow a retry on the next attempt
+          throw new Error('Could not load the compressor. Check your connection and try again.');
+        });
+      }
+      return libPromise;
+    }
+    const warmUp = () => { loadCompressor().catch(() => {}); };
+    let compressRun = 0; // newest compression wins when the slider is dragged quickly
+
     // ─── Drop zone – keyboard + click (no onclick attribute on div) ───────
+    ['pointerenter', 'touchstart', 'focus', 'dragenter'].forEach(ev =>
+      dropZone.addEventListener(ev, warmUp, { once: true, passive: true }));
     dropZone.addEventListener('click', () => imageInput.click());
     dropZone.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); imageInput.click(); }
@@ -870,6 +916,7 @@
       clearInjectedResultNotes();
 
       activeFile = file;
+      warmUp();
 
       // Build format buttons for this input type
       buildFormatOptions(file.type);
@@ -933,6 +980,8 @@
       resultsDisplay.style.display = 'none';
       clearInjectedResultNotes();
 
+      const run          = ++compressRun;
+      const file         = activeFile;
       const outputMime   = getSelectedFormat();
       const qualityRaw   = qualityRange.value / 100;   // 0.1 – 1.0
 
@@ -956,7 +1005,10 @@
       };
 
       try {
-        const compressed = await imageCompression(activeFile, options);
+        await loadCompressor();
+        const compressed = await imageCompression(file, options);
+        // A newer run (slider moved, format changed, new file, reset) supersedes this one.
+        if (run !== compressRun || file !== activeFile) return;
 
         // ── KEY GUARD: never give the user a bigger file than they uploaded ──
         const finalBlob = compressed.size < activeFile.size ? compressed : activeFile;
@@ -1010,7 +1062,7 @@
           resultsStats.insertAdjacentHTML('afterend', `
             <div class="info-note info" style="margin-top:0.75rem;">
               <span class="note-icon" aria-hidden="true">ℹ️</span>
-              <span>This image is already well-optimised. The original file was kept because re-encoding would have made it larger. Try the High compression setting or a different output format.</span>
+              <span>This image is already well-optimised. The original file was kept because re-encoding would have made it larger. Try a lower quality setting or a different output format.</span>
             </div>
           `);
         }
@@ -1032,6 +1084,7 @@
         }
 
       } catch (err) {
+        if (run !== compressRun) return;
         console.error('Compression error:', err);
         statusText.innerHTML = `<span style="color:#ef4444;">⚠️ ${err.message || 'Compression failed. Please try another image.'}</span>`;
         statusArea.style.display = 'block';
@@ -1046,6 +1099,7 @@
       currentPreviewUrl  = null;
       activeFile         = null;
       originalImageData  = null;
+      compressRun++;
 
       controls.style.display       = 'none';
       statusArea.style.display     = 'none';
@@ -1076,15 +1130,8 @@
     });
     backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
-    // ─── Page view ────────────────────────────────────────────────────────
-    document.addEventListener('DOMContentLoaded', () => {
-      if (typeof gtag !== 'undefined') {
-        gtag('event', 'page_view', {
-          page_title:    'Image Compressor',
-          page_location: window.location.href
-        });
-      }
-    });
+    // (Removed a manual page_view event: gtag('config') already sends one, so
+    // every visit was being counted twice in Analytics.)
   </script>
   <!-- i18n engine: loads /lang/*.json, swaps data-i18n text, RTL, switcher -->
   <script src="/assets/js/i18n.js" defer></script>
