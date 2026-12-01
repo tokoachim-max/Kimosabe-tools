@@ -384,7 +384,7 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://kimosabetools.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://kimosabetools.com/index.html#tools" },
+          { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://kimosabetools.com/#tools" },
           { "@type": "ListItem", "position": 3, "name": "Image Compressor", "item": "https://kimosabetools.com/tools/image-compressor" }
         ]
       },
@@ -463,13 +463,13 @@
       <h1 data-i18n="tools.image_compressor.title">Image Compressor</h1>
       <p data-i18n="tool_pages.image_compressor.subtitle">Reduce image size instantly while keeping great quality. 100% private — images never leave your browser.</p>
       <div style="margin-top: var(--space-sm); display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-        <span style="background: rgba(67,97,238,0.1); color: var(--primary); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">
+        <span style="background: rgba(67,97,238,0.1); color: #2f46c4; padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">
           🔒 No Uploads
         </span>
-        <span style="background: rgba(247,37,133,0.1); color: var(--accent); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">
+        <span style="background: rgba(247,37,133,0.1); color: #b0155c; padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">
           🖼️ JPG, PNG, WebP
         </span>
-        <span style="background: rgba(34,197,94,0.1); color: #22c55e; padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">
+        <span style="background: rgba(34,197,94,0.1); color: #15803d; padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">
           🆓 Completely Free
         </span>
       </div>
@@ -600,7 +600,7 @@
         </div>
         <div class="feature-item">
           <strong><span style="font-size:1.3rem;">🆓</span> Free Forever</strong>
-          <p>No watermarks, no file limits, no registration needed. All tools are completely free to use.</p>
+          <p>No watermarks and no registration needed. Compress images up to 100 MB each, completely free.</p>
         </div>
       </div>
     </section>
@@ -827,7 +827,7 @@
     }
 
     function getFileExtension(mimeType) {
-      return { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[mimeType] || 'jpg';
+      return { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[mimeType] || 'jpg';
     }
 
     // Remove any dynamically injected info notes inside the results panel so
@@ -907,6 +907,11 @@
         alert(`File is ${formatBytes(file.size)}. Maximum allowed size is 100MB.`);
         return;
       }
+
+      // Cancel anything still pending for the previous image
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
+      compressRun++;
 
       // Cleanup previous state
       safeRevoke(currentDownloadUrl);
@@ -1006,6 +1011,7 @@
 
       try {
         await loadCompressor();
+        if (run !== compressRun || file !== activeFile) return;
         const compressed = await imageCompression(file, options);
         // A newer run (slider moved, format changed, new file, reset) supersedes this one.
         if (run !== compressRun || file !== activeFile) return;
@@ -1100,6 +1106,8 @@
       activeFile         = null;
       originalImageData  = null;
       compressRun++;
+      clearTimeout(debounceTimer);
+      debounceTimer = null;
 
       controls.style.display       = 'none';
       statusArea.style.display     = 'none';
