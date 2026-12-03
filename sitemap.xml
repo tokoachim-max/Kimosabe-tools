@@ -17,31 +17,31 @@
     <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/image-editor.html</loc>
+    <loc>https://kimosabetools.com/tools/image-editor</loc>
     <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/image-to-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/image-to-pdf</loc>
     <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/pdf-to-images.html</loc>
+    <loc>https://kimosabetools.com/tools/pdf-to-images</loc>
     <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/edit-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/edit-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/merge-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/merge-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/rotate-split-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/rotate-split-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/organize-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/organize-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
@@ -49,43 +49,43 @@
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/sign-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/sign-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/unlock-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/unlock-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/watermark-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/watermark-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/page-numbers-pdf.html</loc>
+    <loc>https://kimosabetools.com/tools/page-numbers-pdf</loc>
     <priority>0.90</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/tools/qr-code-generator.html</loc>
+    <loc>https://kimosabetools.com/tools/qr-code-generator</loc>
     <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/about.html</loc>
+    <loc>https://kimosabetools.com/about</loc>
     <priority>0.50</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/contact.html</loc>
+    <loc>https://kimosabetools.com/contact</loc>
     <priority>0.50</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/donate.html</loc>
+    <loc>https://kimosabetools.com/donate</loc>
     <priority>0.50</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/privacy.html</loc>
+    <loc>https://kimosabetools.com/privacy</loc>
     <priority>0.30</priority>
   </url>
   <url>
-    <loc>https://kimosabetools.com/terms.html</loc>
+    <loc>https://kimosabetools.com/terms</loc>
     <priority>0.30</priority>
   </url>
 </urlset>
