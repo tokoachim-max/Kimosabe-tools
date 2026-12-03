@@ -739,6 +739,7 @@
     // ─── Constants ────────────────────────────────────────────────────────
     const MAX_FILES    = 30;
     const MAX_FILE_MB  = 50;
+    const MAX_TOTAL_MB = 100;
     const MARGIN_MM    = 10;   // page margin for "fit" layout
 
     // ─── DOM refs ─────────────────────────────────────────────────────────
@@ -787,36 +788,59 @@
 
     // ─── File ingestion ───────────────────────────────────────────────────
     function handleFiles(files) {
-      const errors = [];
+  const errors = [];
 
-      Array.from(files).forEach(file => {
-        if (selectedFiles.length >= MAX_FILES) {
-          errors.push(`"${file.name}" skipped — ${MAX_FILES} image limit reached.`);
-          return;
-        }
-        if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
-          errors.push(`"${file.name}" skipped — only JPG, PNG and WebP are supported.`);
-          return;
-        }
-        if (file.size > MAX_FILE_MB * 1024 * 1024) {
-          errors.push(`"${file.name}" skipped — exceeds ${MAX_FILE_MB} MB limit.`);
-          return;
-        }
-        const isDuplicate = selectedFiles.some(f => f.name === file.name && f.size === file.size);
-        if (isDuplicate) {
-          errors.push(`"${file.name}" skipped — already in the list.`);
-          return;
-        }
-        selectedFiles.push(file);
-      });
+  let totalBytes = selectedFiles.reduce(
+    (sum, file) => sum + file.size, 0
+  );
 
-      if (errors.length) alert(errors.join('\n'));
-      renderFileList();
-
-      if (typeof gtag !== 'undefined') {
-        gtag('event', 'images_uploaded', { event_category: 'tool_usage', event_label: 'image_to_pdf', value: selectedFiles.length, transport_type: 'beacon' });
-      }
+  Array.from(files).forEach(file => {
+    if (selectedFiles.length >= MAX_FILES) {
+      errors.push(`"${file.name}" skipped — maximum ${MAX_FILES} images reached.`);
+      return;
     }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      errors.push(`"${file.name}" skipped — only JPG, PNG and WebP are supported.`);
+      return;
+    }
+
+    if (file.size > MAX_FILE_MB * 1024 * 1024) {
+      errors.push(`"${file.name}" skipped — maximum ${MAX_FILE_MB} MB per image.`);
+      return;
+    }
+
+    const duplicate = selectedFiles.some(
+      f => f.name === file.name && f.size === file.size
+    );
+
+    if (duplicate) {
+      errors.push(`"${file.name}" skipped — already in the list.`);
+      return;
+    }
+
+    if (totalBytes + file.size > MAX_TOTAL_MB * 1024 * 1024) {
+      errors.push(`"${file.name}" skipped — maximum combined size is ${MAX_TOTAL_MB} MB.`);
+      return;
+    }
+
+    selectedFiles.push(file);
+    totalBytes += file.size;
+  });
+
+  if (errors.length) alert(errors.join('\n'));
+
+  renderFileList();
+
+  if (typeof gtag !== 'undefined') {
+    gtag('event', 'images_uploaded', {
+      event_category: 'tool_usage',
+      event_label: 'image_to_pdf',
+      value: selectedFiles.length,
+      transport_type: 'beacon'
+    });
+  }
+}
 
     // ─── Render file list — full rebuild every time (fixes reorder bug) ───
     function renderFileList() {
