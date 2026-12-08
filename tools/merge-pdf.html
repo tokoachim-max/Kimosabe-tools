@@ -786,7 +786,7 @@
         "@type": "WebApplication",
         "name": "PDF Merger",
         "url": "https://kimosabetools.com/tools/merge-pdf",
-        "description": "Merge multiple PDF files into one document. Reorder files, up to 30 PDFs and 200 MB total, 100% browser-based.",
+        "description": "description": "Merge up to 30 PDF files into one document. Reorder files before merging, with a 50 MB per-file and 200 MB combined size limit. Processing happens in your browser.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
         "browserRequirements": "Requires a modern web browser with JavaScript enabled",
@@ -841,15 +841,15 @@
 <body>
   <nav class="sticky-nav">
     <div class="nav-container">
-      <a href="../index.html" class="nav-logo">
+      <a href="../" class="nav-logo">
         <div class="nav-logo-img">
           <img src="../favicon-32x32.png" alt="Kimosabe Tools Logo" width="32" height="32">
         </div>
         <span>Kimosabe Tools</span>
       </a>
       <div class="nav-links">
-        <a href="../index.html#tools" data-i18n="nav.all_tools">All Tools</a>
-        <a href="../index.html#features" data-i18n="nav.features">Features</a>
+        <a href="../#tools" data-i18n="nav.all_tools">All Tools</a>
+        <a href="../#features" data-i18n="nav.features">Features</a>
         <a href="../about.html" data-i18n="nav.about">About</a>
         <a href="../donate.html" class="support-btn" data-i18n="nav.donate">☕ Support</a>
         <span id="lang-switcher"></span>
@@ -873,8 +873,8 @@
 
     <div class="tool-header">
       <div class="tool-breadcrumb">
-        <a href="../index.html" data-i18n="nav.home">Home</a> /
-        <a href="../index.html#tools" data-i18n="nav.tools">Tools</a> /
+        <a href="../" data-i18n="nav.home">Home</a> /
+        <a href="../#tools" data-i18n="nav.tools">Tools</a> /
         <span data-i18n="tools.merge_pdf.title">Merge PDF</span>
       </div>
       <h1 data-i18n="tools.merge_pdf.title">Merge PDF</h1>
@@ -893,7 +893,7 @@
         <div class="drop-zone-content">
           <span class="icon" aria-hidden="true">📚</span>
           <p><strong>Click to upload</strong> or drag multiple PDFs here</p>
-          <span class="file-limit">PDF files only • Max 100MB per file • Max 30 files • Max 200 MB total</span>
+          <span class="file-limit">PDF files only • Max 50MB per file • Max 30 files • Max 200 MB total</span>
         </div>
         <input type="file" id="pdfInput" accept="application/pdf" multiple hidden />
       </div>
@@ -999,7 +999,7 @@
       </h2>
         <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
           <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">How many PDF files can I merge at once?</h3>
-          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Up to 30 PDF files, with a maximum combined size of 200 MB.</p>
+          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;"> You can merge up to 30 PDF files at once. Each file can be up to 50 MB, with a combined maximum of 200 MB.</p>
         </div>
         <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
           <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Can I reorder the PDFs before merging?</h3>
@@ -1053,7 +1053,7 @@
         <p style="color:var(--gray-300); max-width:500px; margin:0 auto 1.5rem;" data-i18n="footer.tagline">
           Join thousands of users who trust their privacy to Kimosabe Tools
         </p>
-        <a href="../index.html#tools" class="support-btn" style="display:inline-block;" data-i18n="footer.start">🚀 Explore All Tools</a>
+        <a href="../#tools" class="support-btn" style="display:inline-block;" data-i18n="footer.start">🚀 Explore All Tools</a>
       </div>
       <nav class="footer-links">
         <a href="../about.html" data-i18n="nav.about">About</a>
