@@ -1409,11 +1409,7 @@
     backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
     // ─── Analytics ────────────────────────────────────────────────────────
-    document.addEventListener('DOMContentLoaded', () => {
-      if (typeof gtag !== 'undefined') {
-        gtag('event', 'page_view', { page_title: 'PDF Merger', page_location: window.location.href });
-      }
-    });
+   
   </script>
   <!-- i18n engine: loads /lang/*.json, swaps data-i18n text, RTL, switcher -->
   <script src="/assets/js/i18n.js" defer></script>
