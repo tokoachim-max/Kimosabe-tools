@@ -17,7 +17,7 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Kimosabe Tools — free in-browser image resizer">
-  <meta property="og:url" content="https://kimosabetools.com/tools/image-resize.html">
+  <meta property="og:url" content="https://kimosabetools.com/tools/image-resize">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Kimosabe Tools">
   <meta property="og:locale" content="en_US">
@@ -47,7 +47,7 @@
       {
         "@type": "WebApplication",
         "name": "Image Resizer",
-        "url": "https://kimosabetools.com/tools/image-resize.html",
+        "url": "https://kimosabetools.com/tools/image-resize",
         "description": "Resize JPG, PNG, and WebP images to exact pixel dimensions. Maintains aspect ratio, includes social media presets. 100% browser-based, no uploads.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Any",
@@ -60,7 +60,7 @@
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://kimosabetools.com/" },
           { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://kimosabetools.com/index.html#tools" },
-          { "@type": "ListItem", "position": 3, "name": "Resize Image", "item": "https://kimosabetools.com/tools/image-resize.html" }
+          { "@type": "ListItem", "position": 3, "name": "Resize Image", "item": "https://kimosabetools.com/tools/image-resize" }
         ]
       },
       {
@@ -829,12 +829,12 @@
     <nav class="more-tools">
       <h3>Explore More Tools</h3>
       <div class="tools-grid">
-        <a href="image-compressor.html" class="tool-card"><div class="card-icon">📁</div><span>Compress Image</span></a>
-        <a href="image-converter.html"  class="tool-card"><div class="card-icon">🔄</div><span>Convert Image</span></a>
-        <a href="image-to-pdf.html"     class="tool-card"><div class="card-icon">📄</div><span>Image to PDF</span></a>
-        <a href="compress-pdf.html"     class="tool-card"><div class="card-icon">📉</div><span>Compress PDF</span></a>
-        <a href="merge-pdf.html"        class="tool-card"><div class="card-icon">🔗</div><span>Merge PDF</span></a>
-        <a href="edit-pdf.html"         class="tool-card"><div class="card-icon">✏️</div><span>Edit PDF</span></a>
+        <a href="image-compressor" class="tool-card"><div class="card-icon">📁</div><span>Compress Image</span></a>
+        <a href="image-converter"  class="tool-card"><div class="card-icon">🔄</div><span>Convert Image</span></a>
+        <a href="image-to-pdf"     class="tool-card"><div class="card-icon">📄</div><span>Image to PDF</span></a>
+        <a href="compress-pdf"     class="tool-card"><div class="card-icon">📉</div><span>Compress PDF</span></a>
+        <a href="merge-pdf"        class="tool-card"><div class="card-icon">🔗</div><span>Merge PDF</span></a>
+        <a href="edit-pdf"         class="tool-card"><div class="card-icon">✏️</div><span>Edit PDF</span></a>
       </div>
     </nav>
 
@@ -1233,11 +1233,8 @@
 
     // ─── Analytics ────────────────────────────────────────────────────────
     document.addEventListener('DOMContentLoaded', () => {
-      qualityValue.textContent = `${qualitySlider.value}%`;
-      if (typeof gtag !== 'undefined') {
-        gtag('event', 'page_view', { page_title: 'Image Resize', page_location: window.location.href });
-      }
-    });
+  qualityValue.textContent = `${qualitySlider.value}%`;
+  });
   </script>
   <!-- i18n engine: loads /lang/*.json, swaps data-i18n text, RTL, switcher -->
   <script src="/assets/js/i18n.js" defer></script>
