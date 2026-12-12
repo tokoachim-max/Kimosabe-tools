@@ -14,7 +14,7 @@
   
   <!-- Open Graph -->
   <meta property="og:title" content="Image Converter: JPG, PNG, WebP – Fast & Private | Kimosabe Tools">
-  <meta property="og:description" content="Convert between image formats 100% locally in your browser. No server uploads, no tracking.">
+  <meta property="og:description" content="Convert between image formats 100% locally in your browser. No server uploads. Your images stay on your device.">
   <meta property="og:image" content="https://kimosabetools.com/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -1047,7 +1047,7 @@
         {
           "@type": "Question",
           "name": "Will converting reduce image quality?",
-          "acceptedAnswer": {"@type": "Answer", "text": "Converting PNG to PNG or WebP to WebP keeps full quality. Converting to JPEG uses the quality slider — 85% is a good balance between quality and file size."}
+          "acceptedAnswer": {"@type": "Answer", "text": "Converting images can affect quality depending on the output format and quality setting. PNG output is lossless, while JPEG and WebP may use lossy compression. You can adjust the quality setting for JPEG and WebP output."}
         },
         {
           "@type": "Question",
@@ -1086,18 +1086,6 @@
   </nav>
 
   <main class="container">
-  <!-- AD_TOP_INJECTED -->
-
-  <!-- Ad: above tool -->
-  <div style="max-width:1200px;margin:0 auto 1.5rem;padding:0 1.5rem;text-align:center;">
-    <ins class="adsbygoogle"
-         style="display:block"
-         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-         data-ad-slot="TOP_SLOT_ID"
-         data-ad-format="auto"
-         data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
 
     <div class="tool-header">
       <div class="tool-breadcrumb">
@@ -1279,7 +1267,7 @@
         </div>
         <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
           <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Will converting reduce image quality?</h3>
-          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Converting PNG to PNG or WebP to WebP keeps full quality. Converting to JPEG uses the quality slider — 85% is a good balance between quality and file size.</p>
+          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Converting images can affect quality depending on the output format and quality setting. PNG output is lossless, while JPEG and WebP may use lossy compression. You can adjust the quality setting for JPEG and WebP output.</p>
         </div>
         <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
           <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Does converting resize my image?</h3>
@@ -1302,18 +1290,6 @@
         <a href="edit-pdf" class="tool-card"><div class="card-icon">✏️</div><span>Edit PDF</span></a>
       </div>
     </nav>
-    <!-- AD_BOTTOM_INJECTED -->
-
-  <!-- Ad: below results -->
-  <div style="max-width:1200px;margin:2rem auto 0;padding:0 1.5rem;text-align:center;">
-    <ins class="adsbygoogle"
-         style="display:block"
-         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-         data-ad-slot="BOTTOM_SLOT_ID"
-         data-ad-format="auto"
-         data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </div>
 
 </main>
 
@@ -1551,6 +1527,7 @@
       updateContextualUI();
 
       // Read file
+      originalImageData = null;
       const reader = new FileReader();
       reader.readAsDataURL(file);
       reader.onload = (e) => {
@@ -1559,6 +1536,13 @@
         originalFormatEl.textContent  = getFormatName(file.type);
         originalSizeEl.textContent    = formatBytes(file.size);
         previewArea.style.display     = 'flex';
+
+      reader.onerror = () => {
+        originalImageData = null;
+        statusArea.style.display = 'block';
+        statusText.textContent = 'Could not read this image. Please try another file.';
+        previewArea.style.display = 'none';
+                              };
 
         if (typeof gtag !== 'undefined') {
           gtag('event', 'image_uploaded', {
