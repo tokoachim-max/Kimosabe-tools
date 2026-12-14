@@ -1637,11 +1637,16 @@
             return;
           }
 
-          const oldSize  = activeFile.size;
-          const newSize  = blob.size;
-          const rawDiff  = oldSize - newSize;
-          const absPct   = Math.abs((rawDiff / oldSize) * 100).toFixed(1);
+          const oldSize = activeFile.size;
+          const newSize = blob.size;
+          const rawDiff = oldSize - newSize;
+          const absPct = Math.abs((rawDiff / oldSize) * 100).toFixed(1);
           const isSmaller = rawDiff > 0;
+          const isSameSize = rawDiff === 0;
+
+          const sizeLabel = isSameSize
+            ? 'Same size'
+            : `${isSmaller ? '▼ Smaller' : '▲ Larger'} ${absPct}%`;
 
           // Track preview URL separately so it can be revoked independently
           currentDownloadUrl             = URL.createObjectURL(blob);   // one URL for preview + download
