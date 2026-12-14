@@ -954,7 +954,10 @@
       .format-selection { grid-template-columns: repeat(2, 1fr); }
       .feature-grid { grid-template-columns: 1fr; }
       .tools-grid { grid-template-columns: repeat(2, 1fr); }
-      .nav-links { display: none; }
+      .nav-links { gap: 0.5rem; }
+      .nav-links a:not(.support-btn) { display: none; }
+      .support-btn { padding: 0.5rem 1rem; font-size: 0.85rem; }
+      .nav-logo span { font-size: 1.1rem; }
       .action-buttons { flex-direction: column; }
       .btn { width: 100%; min-width: auto; }
       .conversion-stats { grid-template-columns: 1fr; }
@@ -1071,7 +1074,7 @@
     <div class="nav-container">
       <a href="../index.html" class="nav-logo">
         <div class="nav-logo-img">
-          <img src="https://kimosabetools.com/favicon-16x16.png" alt="Kimosabe Tools Logo" width="40" height="40">
+          <img src="https://kimosabetools.com/apple-touch-icon.png" alt="Kimosabe Tools Logo" width="40" height="40">
         </div>
         <span>Kimosabe Tools</span>
       </a>
@@ -1200,7 +1203,7 @@
       </div>
 
       <!-- Status -->
-      <div id="status-area" class="status-area">
+      <div id="status-area" class="status-area" role="status" aria-live="polite">
         <p id="status-text">Converting image<span class="loading-dots"><span></span><span></span><span></span></span></p>
       </div>
 
@@ -1297,7 +1300,7 @@
     <div class="footer-content">
       <div class="footer-logo">
         <div class="footer-logo-img">
-          <img src="https://kimosabetools.com/favicon-32x32.png" alt="Kimosabe Tools Logo" width="60" height="60">
+          <img src="https://kimosabetools.com/apple-touch-icon.png" alt="Kimosabe Tools Logo" width="60" height="60">
         </div>
         <div class="footer-logo-text">Kimosabe Tools</div>
       </div>
@@ -1355,7 +1358,8 @@
     let currentDownloadUrl = null;
     let currentPreviewUrl  = null;   // tracked separately to avoid leak
     let activeFile         = null;
-    let originalImageData  = null;
+    let originalImageData  = null;   // object URL of the uploaded file
+    let loadToken          = 0;      // ignores a slow load if a newer file was chosen
     let selectedFormat     = 'image/png';
     let selectedExtension  = 'png';
 
@@ -1404,7 +1408,11 @@
       dropZone.classList.remove('dragover');
       if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
     });
-    imageInput.addEventListener('change', (e) => { if (e.target.files[0]) handleImageFile(e.target.files[0]); });
+    imageInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';            // lets the same file be picked again
+      if (f) handleImageFile(f);
+    });
 
     // ─── Format selection (mouse + keyboard) ──────────────────────────────
     function selectFormat(option) {
@@ -1477,8 +1485,18 @@
     // ─── File handler ─────────────────────────────────────────────────────
     function handleImageFile(file) {
       const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
+      const BY_EXT  = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+      const ext     = getFileExtension(file.name);
 
-      if (!ALLOWED.includes(file.type)) {
+      // Some systems (older Windows, some Android file pickers) give an empty type
+      let type = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+      if (!type && BY_EXT[ext]) type = BY_EXT[ext];
+
+      if (ext === 'heic' || ext === 'heif' || /hei[cf]/.test(type)) {
+        alert('iPhone HEIC photos are not supported yet. On your iPhone, go to Settings → Camera → Formats → "Most Compatible", or share the photo as JPG first.');
+        return;
+      }
+      if (!ALLOWED.includes(type)) {
         alert('Please upload a JPG, PNG, or WebP image.');
         return;
       }
@@ -1489,11 +1507,11 @@
       }
 
       safeRevoke(currentDownloadUrl);
-      safeRevoke(currentPreviewUrl);
       currentDownloadUrl = null;
       currentPreviewUrl  = null;
 
-      activeFile = file;
+      safeRevoke(originalImageData);
+      activeFile = { name: file.name, size: file.size, type: type, file: file };
 
       // Reset UI
       controls.style.display      = 'block';
@@ -1526,34 +1544,39 @@
 
       updateContextualUI();
 
-      // Read file
+      // Load the file as an object URL (much lighter on phones than a base64 data URL)
+      const token = ++loadToken;
       originalImageData = null;
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (e) => {
-        originalImageData = e.target.result;
-        originalPreview.src           = originalImageData;
-        originalFormatEl.textContent  = getFormatName(file.type);
+      const url   = URL.createObjectURL(file);
+      const probe = new Image();
+      probe.onload = () => {
+        if (token !== loadToken) { safeRevoke(url); return; }   // a newer file was chosen
+        originalImageData             = url;
+        originalPreview.src           = url;
+        originalFormatEl.textContent  = getFormatName(type) + ` · ${probe.naturalWidth}×${probe.naturalHeight}`;
         originalSizeEl.textContent    = formatBytes(file.size);
         previewArea.style.display     = 'flex';
-
-      reader.onerror = () => {
-        originalImageData = null;
-        statusArea.style.display = 'block';
-        statusText.textContent = 'Could not read this image. Please try another file.';
-        previewArea.style.display = 'none';
-                              };
 
         if (typeof gtag !== 'undefined') {
           gtag('event', 'image_uploaded', {
             event_category: 'tool_usage',
             event_label:    'image_converter',
             value:          Math.round(file.size / 1024),
-            file_type:      file.type,
+            file_type:      type,
             transport_type: 'beacon'
           });
         }
       };
+      probe.onerror = () => {
+        if (token !== loadToken) return;
+        safeRevoke(url);
+        originalImageData = null;
+        controls.style.display    = 'none';
+        previewArea.style.display = 'none';
+        statusArea.style.display  = 'block';
+        statusText.textContent    = 'Could not read this image — the file may be damaged. Please try another file.';
+      };
+      probe.src = url;
     }
 
     // ─── Core conversion ─────────────────────────────────────────────────
@@ -1564,10 +1587,10 @@
       }
 
       safeRevoke(currentDownloadUrl);
-      safeRevoke(currentPreviewUrl);
       currentDownloadUrl = null;
       currentPreviewUrl  = null;
 
+      setBusy(true);
       statusArea.style.display      = 'block';
       statusText.innerHTML          = `Converting image<span class="loading-dots"><span></span><span></span><span></span></span>`;
       resultsDisplay.style.display  = 'none';
@@ -1582,9 +1605,8 @@
         const canvas = document.createElement('canvas');
         const ctx    = canvas.getContext('2d');
         if (!ctx) {
-         statusText.textContent =
-        'Your browser could not start image conversion. Please try another browser.';
-        return;
+          fail('Your browser could not start image conversion. Please try another browser.');
+          return;
         }
 
         // No dimension cap — converter preserves original resolution.
@@ -1605,9 +1627,13 @@
           ? qualitySlider.value / 100
           : undefined;
 
-        canvas.toBlob((blob) => {
-          if (!blob) {
-            statusText.innerHTML = '<span style="color:#ef4444;">⚠️ Conversion failed. Please try another image.</span>';
+        const done = (blob) => {
+          setBusy(false);
+          if (!blob || blob.size === 0) {
+            const mp = Math.round(canvas.width * canvas.height / 1e6);
+            fail(mp > 16
+              ? `This image is very large (${mp} megapixels) and your browser ran out of memory. Try it on a computer, or resize it first with our Resize Image tool.`
+              : 'Conversion failed. Please try another image.');
             return;
           }
 
@@ -1618,12 +1644,12 @@
           const isSmaller = rawDiff > 0;
 
           // Track preview URL separately so it can be revoked independently
-          currentPreviewUrl              = URL.createObjectURL(blob);
-          convertedPreview.src           = currentPreviewUrl;
+          currentDownloadUrl             = URL.createObjectURL(blob);   // one URL for preview + download
+          currentPreviewUrl              = currentDownloadUrl;
+          convertedPreview.src           = currentDownloadUrl;
           convertedFormatEl.textContent  = getFormatName(selectedFormat);
           convertedSizeEl.textContent    = formatBytes(newSize);
 
-          currentDownloadUrl  = URL.createObjectURL(blob);
           const baseName      = activeFile.name.replace(/\.[^/.]+$/, '');
           const outName       = `${baseName}_converted.${selectedExtension}`;
           downloadBtn.href     = currentDownloadUrl;
@@ -1668,22 +1694,40 @@
               transport_type:  'beacon'
             });
           }
-        }, selectedFormat, quality);
+        };
+        try {
+          canvas.toBlob(done, selectedFormat, quality);
+        } catch (err) {
+          done(null);
+        }
       };
 
-      img.onerror = () => {
-        statusText.innerHTML = '<span style="color:#ef4444;">⚠️ Could not load this image. Please try another file.</span>';
-      };
+      img.onerror = () => fail('Could not load this image. Please try another file.');
+    }
+
+    function setBusy(on) {
+      convertBtn.disabled    = on;
+      convertBtn.textContent = on ? '⏳ Converting…' : '🔄 Convert Image';
+    }
+
+    function fail(message) {
+      setBusy(false);
+      convertedSizeEl.textContent = '';
+      statusArea.style.display = 'block';
+      statusText.innerHTML = '<span style="color:#ef4444;">⚠️ </span>';
+      statusText.firstChild.append(message);   // text, not HTML
     }
 
     // ─── Reset ────────────────────────────────────────────────────────────
     function resetTool() {
       safeRevoke(currentDownloadUrl);
-      safeRevoke(currentPreviewUrl);
+      safeRevoke(originalImageData);
       currentDownloadUrl = null;
       currentPreviewUrl  = null;
       activeFile         = null;
       originalImageData  = null;
+      loadToken++;
+      setBusy(false);
 
       controls.style.display       = 'none';
       statusArea.style.display     = 'none';
@@ -1716,7 +1760,7 @@
 
     // ─── Back to top ──────────────────────────────────────────────────────
     const backToTop = document.querySelector('.back-to-top');
-    window.addEventListener('scroll', () => { backToTop.style.display = window.pageYOffset > 300 ? 'flex' : 'none'; });
+    window.addEventListener('scroll', () => { backToTop.style.display = window.scrollY > 300 ? 'flex' : 'none'; }, { passive: true });
     backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
   </script>
