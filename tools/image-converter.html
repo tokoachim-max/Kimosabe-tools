@@ -39,17 +39,69 @@
   <link rel="icon" type="image/png" sizes="16x16" href="https://kimosabetools.com/favicon-16x16.png">
   <link rel="manifest" href="https://kimosabetools.com/site.webmanifest">
   
-  <!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H50NB3F51Q"></script>
+  <!-- Google Analytics with cookie consent (same block goes on every page) -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-H50NB3F51Q', {
-      'anonymize_ip': true,
-      'allow_google_signals': false,
-      'allow_ad_personalization_signals': false
-    });
+    (function () {
+      var GA_ID = 'G-H50NB3F51Q';
+      var KEY   = 'kt_consent';             // 'granted' | 'denied' | null (not asked yet)
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+
+      // Consent-first defaults. Ads storage is never used on this site.
+      // EU/EEA + UK + Switzerland: analytics is OFF until the visitor accepts.
+      gtag('consent', 'default', {
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU',
+                 'MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']
+      });
+      gtag('consent', 'default', {
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+        analytics_storage: 'granted'
+      });
+
+      var choice = null;
+      try { choice = localStorage.getItem(KEY); } catch (e) {}
+
+      // Visitors whose clock is set to a European time zone get the banner.
+      var tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      var needsConsent = /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe))/.test(tz);
+
+      function loadGA() {
+        if (window.__gaLoaded) return; window.__gaLoaded = true;
+        var sc = document.createElement('script');
+        sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+        document.head.appendChild(sc);
+        gtag('js', new Date());
+        gtag('config', GA_ID, { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false });
+      }
+
+      if (choice === 'granted') { gtag('consent', 'update', { analytics_storage: 'granted' }); loadGA(); }
+      else if (choice === 'denied') { gtag('consent', 'update', { analytics_storage: 'denied' }); }
+      else if (!needsConsent) { loadGA(); }   // outside Europe: works as before; banner not shown
+
+      window.ktConsent = {
+        needsBanner: choice === null && needsConsent,
+        set: function (value) {
+          try { localStorage.setItem(KEY, value); } catch (e) {}
+          gtag('consent', 'update', { analytics_storage: value });
+          if (value === 'granted') loadGA();
+          else {
+            // Remove any analytics cookies already set on this site
+            document.cookie.split(';').forEach(function (c) {
+              var name = c.split('=')[0].trim();
+              if (/^_ga/.test(name)) {
+                var host = location.hostname.replace(/^www\./, '');
+                ['', '.' + host, host].forEach(function (d) {
+                  document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
+                });
+              }
+            });
+          }
+        }
+      };
+    })();
   </script>
 
   <!-- Fonts — Plus Jakarta Sans IS used here (headings, logo), so keep it. -->
@@ -384,7 +436,7 @@
     }
 
     .format-option.same-format::after {
-      content: 'Same as input';
+      content: attr(data-same-label);
       position: absolute;
       bottom: 0.4rem;
       left: 50%;
@@ -989,6 +1041,42 @@
       .stat-item { background: var(--gray-200); }
     }
   
+    /* ── Cookie consent banner ── */
+    .consent-banner {
+      position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 2000;
+      max-width: 720px; margin: 0 auto;
+      background: #fff; color: #343a40;
+      border: 1px solid #dee2e6; border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      padding: 1rem 1.25rem;
+      display: none; align-items: center; gap: 1rem; flex-wrap: wrap;
+      animation: slideUp 0.4s ease-out;
+    }
+    .consent-banner.show { display: flex; }
+    .consent-banner p { flex: 1 1 320px; margin: 0; font-size: 0.92rem; line-height: 1.5; }
+    .consent-banner p a { color: var(--primary); }
+    .consent-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .consent-actions button {
+      font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      padding: 0.6rem 1.2rem; border-radius: 50px; border: 2px solid var(--primary);
+    }
+    .consent-accept { background: var(--primary); color: #fff; }
+    .consent-reject { background: transparent; color: var(--primary); }
+    .cookie-settings-link {
+      background: none; border: none; padding: 0; font: inherit; cursor: pointer;
+      color: inherit; text-decoration: none;
+    }
+    .cookie-settings-link:hover { text-decoration: underline; }
+    @media (prefers-color-scheme: dark) {
+      .consent-banner { background: #2d2d2d; color: #e0e0e0; border-color: #404040; }
+      .consent-reject { color: #8fa4ff; border-color: #8fa4ff; }
+    }
+    @media (max-width: 768px) {
+      .consent-banner { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; }
+      .consent-actions { width: 100%; }
+      .consent-actions button { flex: 1; }
+    }
+
     /* ── i18n additions: language switcher pill + RTL (appended by patcher) ── */
     #lang-switcher { display: inline-flex; align-items: center; }
     #lang-switcher select {
@@ -1099,34 +1187,34 @@
       <h1 data-i18n="tools.image_converter.title">Image Converter</h1>
       <p data-i18n="tool_pages.image_converter.subtitle">Switch between JPG, PNG, and WebP instantly. 100% private — images never leave your browser.</p>
       <div style="margin-top: var(--space-sm); display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-        <span style="background: rgba(67,97,238,0.1); color: var(--primary); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">🔒 No Uploads</span>
-        <span style="background: rgba(247,37,133,0.1); color: var(--accent); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">🔄 3 Formats</span>
-        <span style="background: rgba(34,197,94,0.1); color: #22c55e; padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;">🆓 Completely Free</span>
+        <span style="background: rgba(67,97,238,0.1); color: var(--primary); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;" data-i18n="tool_pages.image_converter.badge_private">🔒 No Uploads</span>
+        <span style="background: rgba(247,37,133,0.1); color: var(--accent); padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;" data-i18n="tool_pages.image_converter.badge_formats">🔄 3 Formats</span>
+        <span style="background: rgba(34,197,94,0.1); color: #22c55e; padding: 0.5rem 1rem; border-radius: 50px; font-size: 0.9rem; font-weight: 500;" data-i18n="tool_pages.image_converter.badge_free">🆓 Completely Free</span>
       </div>
     </div>
 
     <section class="tool-wrapper">
 
       <!-- Drop zone — click handled via JS, no onclick attribute -->
-      <div id="drop-zone" role="button" tabindex="0" aria-label="Upload an image to convert — click, press Enter, or drag and drop">
+      <div id="drop-zone" role="button" tabindex="0" aria-label="Upload an image to convert — click, press Enter, or drag and drop" data-i18n-aria="tool_pages.image_converter.drop_aria">
         <div class="drop-zone-content">
           <span class="icon" aria-hidden="true">🔄</span>
-          <p><strong>Click to upload</strong> or drag your image here</p>
-          <span class="file-limit">Supports JPG, PNG, WebP • Maximum size: 100MB</span>
+          <p><strong data-i18n="tool_pages.image_converter.drop_click">Click to upload</strong> <span data-i18n="tool_pages.image_converter.drop_drag">or drag your image here</span></p>
+          <span class="file-limit" data-i18n="tool_pages.image_converter.drop_limit">Supports JPG, PNG, WebP • Maximum size: 100MB</span>
         </div>
         <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" hidden />
       </div>
 
       <!-- Controls panel -->
       <div id="controls" class="controls-panel">
-        <h3>Convert To:</h3>
+        <h3 data-i18n="tool_pages.image_converter.convert_to">Convert To:</h3>
 
         <!-- Contextual notes — shown/hidden by JS -->
         <div id="same-format-note" class="info-note warn" style="display:none;">
           <span class="note-icon" aria-hidden="true">⚠️</span>
           <span>
-            <strong>Same format selected.</strong> Converting a file to its own format will re-encode it,
-            which may slightly reduce quality with no benefit. Choose a different output format for best results.
+            <strong data-i18n="tool_pages.image_converter.same_title">Same format selected.</strong>
+            <span data-i18n="tool_pages.image_converter.same_body">Converting a file to its own format will re-encode it, which may slightly reduce quality with no benefit. Choose a different output format for best results.</span>
           </span>
         </div>
 
@@ -1134,67 +1222,67 @@
         <div id="webp-unsupported-note" class="info-note warn" style="display:none;">
           <span class="note-icon" aria-hidden="true">⚠️</span>
           <span>
-            <strong>WebP output isn't available in this browser.</strong> Your browser can't encode WebP, so that
-            option has been disabled. Try JPG or PNG, or use an up-to-date browser.
+            <strong data-i18n="tool_pages.image_converter.webp_title">WebP output isn't available in this browser.</strong>
+            <span data-i18n="tool_pages.image_converter.webp_body">Your browser can't encode WebP, so that option has been disabled. Try JPG or PNG, or use an up-to-date browser.</span>
           </span>
         </div>
 
         <!-- GIF removed — canvas.toBlob() does not support GIF encoding.
              Passing 'image/gif' silently produces a PNG with a .gif extension,
              which is a broken file. Only formats with real browser support are listed. -->
-        <div class="format-selection" id="format-selection" role="group" aria-label="Output format">
-          <div class="format-option" data-format="image/png" data-extension="png" role="button" tabindex="0" aria-pressed="false" aria-label="Convert to PNG — lossless, supports transparency">
+        <div class="format-selection" id="format-selection" role="group" aria-label="Output format" data-i18n-aria="tool_pages.image_converter.format_aria">
+          <div class="format-option" data-format="image/png" data-extension="png" role="button" tabindex="0" aria-pressed="false" data-same-label="Same as input">
             <span class="format-icon" aria-hidden="true">🖼️</span>
             <span class="format-name">PNG</span>
             <span class="format-ext">.png</span>
-            <span class="format-tip">Lossless, supports transparency</span>
+            <span class="format-tip" data-i18n="tool_pages.image_converter.tip_png">Lossless, supports transparency</span>
           </div>
 
-          <div class="format-option" data-format="image/jpeg" data-extension="jpg" role="button" tabindex="0" aria-pressed="false" aria-label="Convert to JPG — compressed, great for photos">
+          <div class="format-option" data-format="image/jpeg" data-extension="jpg" role="button" tabindex="0" aria-pressed="false" data-same-label="Same as input">
             <span class="format-icon" aria-hidden="true">📷</span>
             <span class="format-name">JPG</span>
             <span class="format-ext">.jpg / .jpeg</span>
-            <span class="format-tip">Compressed, great for photos</span>
+            <span class="format-tip" data-i18n="tool_pages.image_converter.tip_jpg">Compressed, great for photos</span>
           </div>
 
-          <div class="format-option" data-format="image/webp" data-extension="webp" role="button" tabindex="0" aria-pressed="false" aria-label="Convert to WebP — modern format, small and sharp">
+          <div class="format-option" data-format="image/webp" data-extension="webp" role="button" tabindex="0" aria-pressed="false" data-same-label="Same as input">
             <span class="format-icon" aria-hidden="true">🌐</span>
             <span class="format-name">WebP</span>
             <span class="format-ext">.webp</span>
-            <span class="format-tip">Modern format, small & sharp</span>
+            <span class="format-tip" data-i18n="tool_pages.image_converter.tip_webp">Modern format, small &amp; sharp</span>
           </div>
         </div>
 
         <!-- Quality control — only shown for lossy output formats -->
         <div class="quality-control" id="quality-control" style="display:none;">
-          <h4>Quality: <span id="quality-value">85%</span></h4>
+          <h4><span data-i18n="tool_pages.image_converter.quality">Quality:</span> <span id="quality-value">85%</span></h4>
           <div class="quality-slider-container">
-            <input type="range" id="quality-slider" class="quality-slider" min="10" max="100" value="85" aria-label="Output quality">
+            <input type="range" id="quality-slider" class="quality-slider" min="10" max="100" value="85" aria-label="Output quality" data-i18n-aria="tool_pages.image_converter.quality_aria">
             <span class="quality-value" id="quality-badge">85%</span>
           </div>
-          <p style="text-align:center; color:var(--gray-600); font-size:0.85rem; margin-top:0.5rem;">
+          <p style="text-align:center; color:var(--gray-600); font-size:0.85rem; margin-top:0.5rem;" data-i18n="tool_pages.image_converter.quality_hint">
             Higher quality = larger file size. Lower quality = smaller file.
           </p>
         </div>
 
         <div class="action-buttons">
-          <button id="convertBtn" class="btn btn-primary">🔄 Convert Image</button>
+          <button id="convertBtn" class="btn btn-primary" data-i18n="tool_pages.image_converter.btn_convert">🔄 Convert Image</button>
         </div>
       </div>
 
       <!-- Preview area -->
       <div id="preview-area" class="preview-area" style="display:none;">
         <div class="preview-box">
-          <h4><span aria-hidden="true">📤</span> Original</h4>
-          <img id="original-preview" class="preview-image" alt="Original image">
+          <h4><span aria-hidden="true">📤</span> <span data-i18n="tool_pages.image_converter.original">Original</span></h4>
+          <img id="original-preview" class="preview-image" alt="Original image" data-i18n-alt="tool_pages.image_converter.alt_original">
           <div class="preview-info">
             <div id="original-format"></div>
             <div id="original-size"></div>
           </div>
         </div>
         <div class="preview-box">
-          <h4><span aria-hidden="true">📥</span> Converted</h4>
-          <img id="converted-preview" class="preview-image" alt="Converted image">
+          <h4><span aria-hidden="true">📥</span> <span data-i18n="tool_pages.image_converter.converted">Converted</span></h4>
+          <img id="converted-preview" class="preview-image" alt="Converted image" data-i18n-alt="tool_pages.image_converter.alt_converted">
           <div class="preview-info">
             <div id="converted-format"></div>
             <div id="converted-size"></div>
@@ -1212,85 +1300,83 @@
         <div class="results-header">
           <div class="success-icon">✓</div>
           <div>
-            <h3 style="margin:0; color:#22c55e; font-size:1.5rem;">Conversion Complete!</h3>
+            <h3 style="margin:0; color:#22c55e; font-size:1.5rem;" data-i18n="tool_pages.image_converter.complete">Conversion Complete!</h3>
             <p style="margin:0.25rem 0 0 0; color:var(--gray-600); font-size:0.95rem;" id="result-filename"></p>
           </div>
         </div>
         <div class="conversion-stats" id="conversion-stats"></div>
         <div class="action-buttons">
-          <a href="#" id="downloadBtn" class="btn btn-success" style="display:none;">⬇️ Download Converted Image</a>
-          <button class="btn btn-secondary" onclick="resetTool()">🔄 Convert Another</button>
+          <a href="#" id="downloadBtn" class="btn btn-success" style="display:none;" data-i18n="tool_pages.image_converter.btn_download">⬇️ Download Converted Image</a>
+          <button class="btn btn-secondary" id="resetBtn" data-i18n="tool_pages.image_converter.btn_another">🔄 Convert Another</button>
         </div>
       </div>
 
       <!-- Donate -->
       <div id="donate-reminder" class="donate-reminder">
-        <p>💖 Saved you some time? Consider buying me a coffee to keep this tool free!</p>
-        <a href="../donate.html" class="donate-link">☕ Support Kimosabe Tools</a>
+        <p data-i18n="tool_pages.image_converter.donate_text">💖 Saved you some time? Consider buying me a coffee to keep this tool free!</p>
+        <a href="../donate.html" class="donate-link" data-i18n="tool_pages.image_converter.donate_link">☕ Support Kimosabe Tools</a>
       </div>
     </section>
 
     <section class="tool-description">
-      <h2 style="text-align:center; margin-bottom:var(--space-lg); color:var(--dark); font-size:2rem;">
+      <h2 style="text-align:center; margin-bottom:var(--space-lg); color:var(--dark); font-size:2rem;" data-i18n="tool_pages.image_converter.desc_title">
         Secure Browser-Based Conversion
       </h2>
-      <p style="text-align:center; max-width:700px; margin:0 auto var(--space-xl); color:var(--gray-600); font-size:1.1rem;">
-        Most online converters upload your personal photos to their servers.
-        <strong>Kimosabe Tools</strong> does the work right inside your browser —
-        faster, safer, and your data never leaves your device.
+      <p style="text-align:center; max-width:700px; margin:0 auto var(--space-xl); color:var(--gray-600); font-size:1.1rem;" data-i18n="tool_pages.image_converter.desc_body">
+        Most online converters upload your personal photos to their servers. Kimosabe Tools does the work right inside your browser — faster, safer, and your data never leaves your device.
       </p>
       <div class="feature-grid">
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">⚡</span> Full-Resolution Output</strong>
-          <p>No hidden downscaling. Your image is converted at its original dimensions — every pixel preserved.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">⚡</span> <span data-i18n="tool_pages.image_converter.feat1_title">Full-Resolution Output</span></strong>
+          <p data-i18n="tool_pages.image_converter.feat1_body">No hidden downscaling. Your image is converted at its original dimensions — every pixel preserved.</p>
         </div>
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">🔒</span> 100% Private</strong>
-          <p>No images are ever stored or seen by us. Your photos stay on your device throughout the entire process.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">🔒</span> <span data-i18n="tool_pages.image_converter.feat2_title">100% Private</span></strong>
+          <p data-i18n="tool_pages.image_converter.feat2_body">No images are ever stored or seen by us. Your photos stay on your device throughout the entire process.</p>
         </div>
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">🎯</span> Smart Format Selection</strong>
-          <p>PNG for transparency, JPG for photos, WebP for the modern web — pick the right format for your use case.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">🎯</span> <span data-i18n="tool_pages.image_converter.feat3_title">Smart Format Selection</span></strong>
+          <p data-i18n="tool_pages.image_converter.feat3_body">PNG for transparency, JPG for photos, WebP for the modern web — pick the right format for your use case.</p>
         </div>
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">🆓</span> Free Forever</strong>
-          <p>No watermarks, no registration needed. Free to use, with a maximum upload size of 100MB.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">🆓</span> <span data-i18n="tool_pages.image_converter.feat4_title">Free Forever</span></strong>
+          <p data-i18n="tool_pages.image_converter.feat4_body">No watermarks, no registration needed. Free to use, with a maximum upload size of 100MB.</p>
         </div>
       </div>
     </section>
 
     <!-- FAQ Section -->
     <section class="faq-section">
-      <h2 style="font-size:1.6rem;font-weight:700;margin-bottom:1.5rem;color:var(--dark);text-align:center;">
+      <h2 style="font-size:1.6rem;font-weight:700;margin-bottom:1.5rem;color:var(--dark);text-align:center;" data-i18n="tool_pages.image_converter.faq_title">
         Frequently Asked Questions
       </h2>
         <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
-          <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">What image formats can I convert between?</h3>
-          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">You can convert between JPG, PNG, and WebP. GIF is not supported for output as browsers cannot encode GIF files natively.</p>
+          <h3 data-i18n="tool_pages.image_converter.faq1_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">What image formats can I convert between?</h3>
+          <p data-i18n="tool_pages.image_converter.faq1_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">You can convert between JPG, PNG, and WebP. GIF is not supported for output as browsers cannot encode GIF files natively.</p>
         </div>
         <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
-          <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Will converting reduce image quality?</h3>
-          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Converting images can affect quality depending on the output format and quality setting. PNG output is lossless, while JPEG and WebP may use lossy compression. You can adjust the quality setting for JPEG and WebP output.</p>
+          <h3 data-i18n="tool_pages.image_converter.faq2_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Will converting reduce image quality?</h3>
+          <p data-i18n="tool_pages.image_converter.faq2_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Converting images can affect quality depending on the output format and quality setting. PNG output is lossless, while JPEG and WebP may use lossy compression. You can adjust the quality setting for JPEG and WebP output.</p>
         </div>
         <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
-          <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Does converting resize my image?</h3>
-          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">No. The converter preserves your original resolution exactly. Use our Resize Image tool if you need to change dimensions.</p>
+          <h3 data-i18n="tool_pages.image_converter.faq3_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Does converting resize my image?</h3>
+          <p data-i18n="tool_pages.image_converter.faq3_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">No. The converter preserves your original resolution exactly. Use our Resize Image tool if you need to change dimensions.</p>
         </div>
         <div style="padding:1.25rem 0;">
-          <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Why does my PNG look different after converting to JPEG?</h3>
-          <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">JPEG does not support transparency. Transparent areas are filled with white when converting to JPEG.</p>
+          <h3 data-i18n="tool_pages.image_converter.faq4_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Why does my PNG look different after converting to JPEG?</h3>
+          <p data-i18n="tool_pages.image_converter.faq4_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">JPEG does not support transparency. Transparent areas are filled with white when converting to JPEG.</p>
         </div>
     </section>
 
     <nav class="more-tools">
-      <h3>Explore More Tools</h3>
+      <h3 data-i18n="tool_pages.image_converter.more_tools">Explore More Tools</h3>
       <div class="tools-grid">
-        <a href="image-compressor" class="tool-card"><div class="card-icon">📁</div><span>Compress Image</span></a>
-        <a href="image-resize" class="tool-card"><div class="card-icon">📐</div><span>Resize Image</span></a>
-        <a href="image-to-pdf" class="tool-card"><div class="card-icon">📄</div><span>Image to PDF</span></a>
-        <a href="compress-pdf" class="tool-card"><div class="card-icon">📉</div><span>Compress PDF</span></a>
-        <a href="merge-pdf" class="tool-card"><div class="card-icon">🔗</div><span>Merge PDF</span></a>
-        <a href="edit-pdf" class="tool-card"><div class="card-icon">✏️</div><span>Edit PDF</span></a>
+        <a href="image-compressor" class="tool-card"><div class="card-icon">📁</div><span data-i18n="tool_pages.image_converter.more_compress">Compress Image</span></a>
+        <a href="image-resize" class="tool-card"><div class="card-icon">📐</div><span data-i18n="tool_pages.image_converter.more_resize">Resize Image</span></a>
+        <a href="image-to-pdf" class="tool-card"><div class="card-icon">📄</div><span data-i18n="tool_pages.image_converter.more_img2pdf">Image to PDF</span></a>
+        <a href="compress-pdf" class="tool-card"><div class="card-icon">📉</div><span data-i18n="tool_pages.image_converter.more_compress_pdf">Compress PDF</span></a>
+        <a href="merge-pdf" class="tool-card"><div class="card-icon">🔗</div><span data-i18n="tool_pages.image_converter.more_merge_pdf">Merge PDF</span></a>
+        <a href="edit-pdf" class="tool-card"><div class="card-icon">✏️</div><span data-i18n="tool_pages.image_converter.more_edit_pdf">Edit PDF</span></a>
       </div>
     </nav>
 
@@ -1315,6 +1401,7 @@
         <a href="../contact.html" data-i18n="nav.contact">Contact</a>
         <a href="../privacy.html" data-i18n="nav.privacy">Privacy</a>
         <a href="../terms.html" data-i18n="nav.terms">Terms</a>
+        <button type="button" class="cookie-settings-link" id="cookie-settings" data-i18n="consent.settings">Cookie settings</button>
         <a href="../donate.html" style="color:#ffd166;" data-i18n="footer.support_us">Support Us</a>
       </nav>
       <p class="copyright">
@@ -1324,9 +1411,118 @@
     </div>
   </footer>
 
-  <button class="back-to-top" aria-label="Back to top">↑</button>
+  <!-- Cookie consent banner (shown only when needed, see head script) -->
+  <div class="consent-banner" id="consent-banner" role="dialog" aria-live="polite" aria-labelledby="consent-text">
+    <p id="consent-text">
+      <span data-i18n="consent.text">We use Google Analytics cookies to count visits and see which tools are popular. Your images are never uploaded, stored or tracked.</span>
+      <a href="../privacy.html" data-i18n="consent.more">Privacy policy</a>
+    </p>
+    <div class="consent-actions">
+      <button type="button" class="consent-reject" id="consent-reject" data-i18n="consent.reject">Reject</button>
+      <button type="button" class="consent-accept" id="consent-accept" data-i18n="consent.accept">Accept</button>
+    </div>
+  </div>
+
+  <button class="back-to-top" aria-label="Back to top" data-i18n-aria="tool_pages.image_converter.back_to_top">↑</button>
+
+  <!-- Built-in translations for this page (fr, es, pt, sw, ar). Add a language by adding a block here. -->
+  <script type="application/json" id="page-i18n">{"fr":{"tool_pages":{"image_converter":{"badge_private":"🔒 Aucun envoi","badge_formats":"🔄 3 formats","badge_free":"🆓 Entièrement gratuit","drop_click":"Cliquez pour importer","drop_drag":"ou glissez votre image ici","drop_limit":"JPG, PNG, WebP acceptés • Taille maximale : 100 Mo","convert_to":"Convertir en :","same_title":"Même format sélectionné.","same_body":"Convertir un fichier dans son propre format le réencode, ce qui peut légèrement réduire la qualité sans aucun avantage. Choisissez un autre format de sortie pour un meilleur résultat.","webp_title":"La sortie WebP n'est pas disponible dans ce navigateur.","webp_body":"Votre navigateur ne sait pas encoder le WebP, cette option a donc été désactivée. Essayez JPG ou PNG, ou utilisez un navigateur à jour.","tip_png":"Sans perte, gère la transparence","tip_jpg":"Compressé, idéal pour les photos","tip_webp":"Format moderne, léger et net","quality":"Qualité :","quality_hint":"Qualité plus élevée = fichier plus lourd. Qualité plus basse = fichier plus léger.","btn_convert":"🔄 Convertir l'image","original":"Original","converted":"Converti","complete":"Conversion terminée !","btn_download":"⬇️ Télécharger l'image convertie","btn_another":"🔄 Convertir une autre image","donate_text":"💖 Vous avez gagné du temps ? Offrez-moi un café pour que cet outil reste gratuit !","donate_link":"☕ Soutenir Kimosabe Tools","desc_title":"Conversion sécurisée dans le navigateur","desc_body":"La plupart des convertisseurs en ligne envoient vos photos personnelles sur leurs serveurs. Kimosabe Tools fait tout directement dans votre navigateur — plus rapide, plus sûr, et vos données ne quittent jamais votre appareil.","feat1_title":"Pleine résolution","feat1_body":"Aucune réduction cachée. Votre image est convertie à ses dimensions d'origine — chaque pixel est conservé.","feat2_title":"100 % privé","feat2_body":"Aucune image n'est jamais stockée ni vue par nous. Vos photos restent sur votre appareil du début à la fin.","feat3_title":"Choix de format intelligent","feat3_body":"PNG pour la transparence, JPG pour les photos, WebP pour le web moderne — choisissez le format adapté à votre usage.","feat4_title":"Gratuit pour toujours","feat4_body":"Pas de filigrane, pas d'inscription. Gratuit, avec une taille maximale de 100 Mo.","faq_title":"Questions fréquentes","faq1_q":"Entre quels formats puis-je convertir ?","faq1_a":"Vous pouvez convertir entre JPG, PNG et WebP. Le GIF n'est pas proposé en sortie, car les navigateurs ne savent pas encoder les fichiers GIF nativement.","faq2_q":"La conversion réduit-elle la qualité de l'image ?","faq2_a":"La conversion peut affecter la qualité selon le format de sortie et le réglage de qualité. Le PNG est sans perte, tandis que le JPEG et le WebP peuvent utiliser une compression avec perte. Vous pouvez régler la qualité pour le JPEG et le WebP.","faq3_q":"La conversion redimensionne-t-elle mon image ?","faq3_a":"Non. Le convertisseur conserve exactement la résolution d'origine. Utilisez notre outil Redimensionner une image pour changer les dimensions.","faq4_q":"Pourquoi mon PNG est-il différent après conversion en JPEG ?","faq4_a":"Le JPEG ne gère pas la transparence. Les zones transparentes sont remplies de blanc lors de la conversion en JPEG.","more_tools":"Découvrir d'autres outils","more_compress":"Compresser une image","more_resize":"Redimensionner une image","more_img2pdf":"Image en PDF","more_compress_pdf":"Compresser un PDF","more_merge_pdf":"Fusionner des PDF","more_edit_pdf":"Modifier un PDF","drop_aria":"Importer une image à convertir — cliquez, appuyez sur Entrée ou glissez-déposez","format_aria":"Format de sortie","quality_aria":"Qualité de sortie","alt_original":"Image d'origine","alt_converted":"Image convertie","back_to_top":"Retour en haut","err_heic":"Les photos HEIC d'iPhone ne sont pas encore prises en charge. Sur votre iPhone, allez dans Réglages → Appareil photo → Formats → « Le plus compatible », ou partagez d'abord la photo en JPG.","err_type":"Veuillez importer une image JPG, PNG ou WebP.","err_size":"Le fichier fait {size}. La taille maximale autorisée est de 100 Mo.","err_read":"Impossible de lire cette image — le fichier est peut-être endommagé. Veuillez essayer un autre fichier.","err_no_image":"Veuillez d'abord importer une image.","status_converting":"Conversion de l'image","converting_short":"Conversion…","err_canvas":"Votre navigateur n'a pas pu lancer la conversion. Veuillez essayer un autre navigateur.","err_too_big":"Cette image est très grande ({mp} mégapixels) et votre navigateur manque de mémoire. Essayez sur un ordinateur, ou réduisez-la d'abord avec notre outil Redimensionner une image.","err_failed":"La conversion a échoué. Veuillez essayer une autre image.","stat_original":"Format d'origine","stat_new":"Nouveau format","stat_size":"Taille du fichier","smaller":"Plus léger","larger":"Plus lourd","err_load":"Impossible de charger cette image. Veuillez essayer un autre fichier.","btn_converting":"⏳ Conversion…","same_as_input":"Même format que l'original"}},"consent":{"settings":"Paramètres des cookies","text":"Nous utilisons les cookies de Google Analytics pour compter les visites et voir quels outils sont populaires. Vos images ne sont jamais envoyées, stockées ni suivies.","more":"Politique de confidentialité","reject":"Refuser","accept":"Accepter"}},"es":{"tool_pages":{"image_converter":{"badge_private":"🔒 Sin subidas","badge_formats":"🔄 3 formatos","badge_free":"🆓 Totalmente gratis","drop_click":"Haz clic para subir","drop_drag":"o arrastra tu imagen aquí","drop_limit":"Admite JPG, PNG, WebP • Tamaño máximo: 100 MB","convert_to":"Convertir a:","same_title":"Has elegido el mismo formato.","same_body":"Convertir un archivo a su propio formato lo vuelve a codificar, lo que puede reducir un poco la calidad sin ninguna ventaja. Elige otro formato de salida para obtener mejores resultados.","webp_title":"La salida WebP no está disponible en este navegador.","webp_body":"Tu navegador no puede codificar WebP, así que esa opción se ha desactivado. Prueba JPG o PNG, o usa un navegador actualizado.","tip_png":"Sin pérdida, admite transparencia","tip_jpg":"Comprimido, ideal para fotos","tip_webp":"Formato moderno, ligero y nítido","quality":"Calidad:","quality_hint":"Más calidad = archivo más grande. Menos calidad = archivo más pequeño.","btn_convert":"🔄 Convertir imagen","original":"Original","converted":"Convertida","complete":"¡Conversión completada!","btn_download":"⬇️ Descargar imagen convertida","btn_another":"🔄 Convertir otra","donate_text":"💖 ¿Te ahorró tiempo? ¡Invítame a un café para que esta herramienta siga siendo gratis!","donate_link":"☕ Apoyar a Kimosabe Tools","desc_title":"Conversión segura en el navegador","desc_body":"La mayoría de los conversores en línea suben tus fotos personales a sus servidores. Kimosabe Tools hace el trabajo dentro de tu navegador: más rápido, más seguro, y tus datos nunca salen de tu dispositivo.","feat1_title":"Resolución completa","feat1_body":"Sin reducciones ocultas. Tu imagen se convierte con sus dimensiones originales: se conserva cada píxel.","feat2_title":"100 % privado","feat2_body":"Nunca guardamos ni vemos ninguna imagen. Tus fotos se quedan en tu dispositivo durante todo el proceso.","feat3_title":"Elección inteligente de formato","feat3_body":"PNG para transparencia, JPG para fotos, WebP para la web moderna: elige el formato adecuado para tu uso.","feat4_title":"Gratis para siempre","feat4_body":"Sin marcas de agua ni registro. Uso gratuito, con un tamaño máximo de 100 MB.","faq_title":"Preguntas frecuentes","faq1_q":"¿Entre qué formatos puedo convertir?","faq1_a":"Puedes convertir entre JPG, PNG y WebP. GIF no está disponible como salida porque los navegadores no pueden codificar GIF de forma nativa.","faq2_q":"¿La conversión reduce la calidad de la imagen?","faq2_a":"La conversión puede afectar a la calidad según el formato de salida y el ajuste de calidad. PNG no tiene pérdida, mientras que JPEG y WebP pueden usar compresión con pérdida. Puedes ajustar la calidad para JPEG y WebP.","faq3_q":"¿La conversión cambia el tamaño de mi imagen?","faq3_a":"No. El conversor mantiene exactamente la resolución original. Usa nuestra herramienta Redimensionar imagen si necesitas cambiar las dimensiones.","faq4_q":"¿Por qué mi PNG se ve distinto después de convertirlo a JPEG?","faq4_a":"JPEG no admite transparencia. Las zonas transparentes se rellenan de blanco al convertir a JPEG.","more_tools":"Descubre más herramientas","more_compress":"Comprimir imagen","more_resize":"Redimensionar imagen","more_img2pdf":"Imagen a PDF","more_compress_pdf":"Comprimir PDF","more_merge_pdf":"Unir PDF","more_edit_pdf":"Editar PDF","drop_aria":"Sube una imagen para convertir: haz clic, pulsa Intro o arrástrala","format_aria":"Formato de salida","quality_aria":"Calidad de salida","alt_original":"Imagen original","alt_converted":"Imagen convertida","back_to_top":"Volver arriba","err_heic":"Las fotos HEIC de iPhone aún no son compatibles. En tu iPhone, ve a Ajustes → Cámara → Formatos → «Más compatible», o comparte la foto como JPG primero.","err_type":"Sube una imagen JPG, PNG o WebP.","err_size":"El archivo pesa {size}. El tamaño máximo permitido es 100 MB.","err_read":"No se pudo leer esta imagen; puede que el archivo esté dañado. Prueba con otro archivo.","err_no_image":"Primero sube una imagen.","status_converting":"Convirtiendo imagen","converting_short":"Convirtiendo…","err_canvas":"Tu navegador no pudo iniciar la conversión. Prueba con otro navegador.","err_too_big":"Esta imagen es muy grande ({mp} megapíxeles) y tu navegador se quedó sin memoria. Pruébalo en un ordenador o redúcela primero con nuestra herramienta Redimensionar imagen.","err_failed":"La conversión falló. Prueba con otra imagen.","stat_original":"Formato original","stat_new":"Nuevo formato","stat_size":"Tamaño del archivo","smaller":"Más pequeño","larger":"Más grande","err_load":"No se pudo cargar esta imagen. Prueba con otro archivo.","btn_converting":"⏳ Convirtiendo…","same_as_input":"Igual que el original"}},"consent":{"settings":"Configuración de cookies","text":"Usamos cookies de Google Analytics para contar visitas y ver qué herramientas son populares. Tus imágenes nunca se suben, guardan ni rastrean.","more":"Política de privacidad","reject":"Rechazar","accept":"Aceptar"}},"pt":{"tool_pages":{"image_converter":{"badge_private":"🔒 Sem envios","badge_formats":"🔄 3 formatos","badge_free":"🆓 Totalmente grátis","drop_click":"Clique para enviar","drop_drag":"ou arraste sua imagem para cá","drop_limit":"Aceita JPG, PNG, WebP • Tamanho máximo: 100 MB","convert_to":"Converter para:","same_title":"Mesmo formato selecionado.","same_body":"Converter um arquivo para o próprio formato o recodifica, o que pode reduzir um pouco a qualidade sem nenhum benefício. Escolha outro formato de saída para melhores resultados.","webp_title":"A saída WebP não está disponível neste navegador.","webp_body":"Seu navegador não consegue codificar WebP, por isso essa opção foi desativada. Tente JPG ou PNG, ou use um navegador atualizado.","tip_png":"Sem perdas, suporta transparência","tip_jpg":"Comprimido, ótimo para fotos","tip_webp":"Formato moderno, leve e nítido","quality":"Qualidade:","quality_hint":"Mais qualidade = arquivo maior. Menos qualidade = arquivo menor.","btn_convert":"🔄 Converter imagem","original":"Original","converted":"Convertida","complete":"Conversão concluída!","btn_download":"⬇️ Baixar imagem convertida","btn_another":"🔄 Converter outra","donate_text":"💖 Economizou seu tempo? Pague-me um café para manter esta ferramenta gratuita!","donate_link":"☕ Apoiar o Kimosabe Tools","desc_title":"Conversão segura no navegador","desc_body":"A maioria dos conversores online envia suas fotos pessoais para os servidores deles. O Kimosabe Tools faz tudo dentro do seu navegador — mais rápido, mais seguro, e seus dados nunca saem do seu dispositivo.","feat1_title":"Resolução total","feat1_body":"Nenhuma redução escondida. Sua imagem é convertida nas dimensões originais — cada pixel é preservado.","feat2_title":"100% privado","feat2_body":"Nenhuma imagem é armazenada ou vista por nós. Suas fotos ficam no seu dispositivo durante todo o processo.","feat3_title":"Escolha inteligente de formato","feat3_body":"PNG para transparência, JPG para fotos, WebP para a web moderna — escolha o formato certo para o seu uso.","feat4_title":"Grátis para sempre","feat4_body":"Sem marca d'água e sem cadastro. Uso gratuito, com tamanho máximo de 100 MB.","faq_title":"Perguntas frequentes","faq1_q":"Entre quais formatos posso converter?","faq1_a":"Você pode converter entre JPG, PNG e WebP. GIF não está disponível como saída porque os navegadores não codificam GIF nativamente.","faq2_q":"A conversão reduz a qualidade da imagem?","faq2_a":"A conversão pode afetar a qualidade dependendo do formato de saída e da configuração de qualidade. PNG é sem perdas, enquanto JPEG e WebP podem usar compressão com perdas. Você pode ajustar a qualidade para JPEG e WebP.","faq3_q":"A conversão redimensiona minha imagem?","faq3_a":"Não. O conversor mantém exatamente a resolução original. Use nossa ferramenta Redimensionar imagem se precisar mudar as dimensões.","faq4_q":"Por que meu PNG fica diferente depois de converter para JPEG?","faq4_a":"O JPEG não suporta transparência. As áreas transparentes são preenchidas com branco ao converter para JPEG.","more_tools":"Conheça mais ferramentas","more_compress":"Comprimir imagem","more_resize":"Redimensionar imagem","more_img2pdf":"Imagem para PDF","more_compress_pdf":"Comprimir PDF","more_merge_pdf":"Juntar PDF","more_edit_pdf":"Editar PDF","drop_aria":"Envie uma imagem para converter — clique, pressione Enter ou arraste e solte","format_aria":"Formato de saída","quality_aria":"Qualidade de saída","alt_original":"Imagem original","alt_converted":"Imagem convertida","back_to_top":"Voltar ao topo","err_heic":"Fotos HEIC do iPhone ainda não são suportadas. No iPhone, vá em Ajustes → Câmera → Formatos → \"Mais Compatível\", ou compartilhe a foto como JPG primeiro.","err_type":"Envie uma imagem JPG, PNG ou WebP.","err_size":"O arquivo tem {size}. O tamanho máximo permitido é 100 MB.","err_read":"Não foi possível ler esta imagem — o arquivo pode estar danificado. Tente outro arquivo.","err_no_image":"Envie uma imagem primeiro.","status_converting":"Convertendo imagem","converting_short":"Convertendo…","err_canvas":"Seu navegador não conseguiu iniciar a conversão. Tente outro navegador.","err_too_big":"Esta imagem é muito grande ({mp} megapixels) e seu navegador ficou sem memória. Tente em um computador ou reduza-a primeiro com nossa ferramenta Redimensionar imagem.","err_failed":"A conversão falhou. Tente outra imagem.","stat_original":"Formato original","stat_new":"Novo formato","stat_size":"Tamanho do arquivo","smaller":"Menor","larger":"Maior","err_load":"Não foi possível carregar esta imagem. Tente outro arquivo.","btn_converting":"⏳ Convertendo…","same_as_input":"Igual ao original"}},"consent":{"settings":"Configurações de cookies","text":"Usamos cookies do Google Analytics para contar visitas e ver quais ferramentas são populares. Suas imagens nunca são enviadas, armazenadas ou rastreadas.","more":"Política de privacidade","reject":"Recusar","accept":"Aceitar"}},"sw":{"tool_pages":{"image_converter":{"badge_private":"🔒 Hakuna kupakia","badge_formats":"🔄 Miundo 3","badge_free":"🆓 Bure kabisa","drop_click":"Bofya kupakia","drop_drag":"au buruta picha yako hapa","drop_limit":"Inakubali JPG, PNG, WebP • Ukubwa wa juu: 100MB","convert_to":"Badilisha kuwa:","same_title":"Umechagua muundo uleule.","same_body":"Kubadilisha faili kuwa muundo wake wenyewe huisimba upya, jambo linaloweza kupunguza ubora kidogo bila faida yoyote. Chagua muundo mwingine kwa matokeo bora.","webp_title":"WebP haipatikani kwenye kivinjari hiki.","webp_body":"Kivinjari chako hakiwezi kutengeneza WebP, kwa hiyo chaguo hilo limezimwa. Jaribu JPG au PNG, au tumia kivinjari kilichosasishwa.","tip_png":"Bila kupoteza ubora, inaruhusu uwazi","tip_jpg":"Imebanwa, nzuri kwa picha","tip_webp":"Muundo wa kisasa, mdogo na wazi","quality":"Ubora:","quality_hint":"Ubora wa juu = faili kubwa. Ubora wa chini = faili ndogo.","btn_convert":"🔄 Badilisha picha","original":"Asili","converted":"Iliyobadilishwa","complete":"Imekamilika!","btn_download":"⬇️ Pakua picha iliyobadilishwa","btn_another":"🔄 Badilisha nyingine","donate_text":"💖 Umeokoa muda? Ninunulie kikombe cha kahawa ili zana hii ibaki bure!","donate_link":"☕ Saidia Kimosabe Tools","desc_title":"Ubadilishaji salama ndani ya kivinjari","desc_body":"Zana nyingi za mtandaoni hupakia picha zako binafsi kwenye seva zao. Kimosabe Tools hufanya kazi ndani ya kivinjari chako — kwa kasi zaidi, kwa usalama zaidi, na data yako haitoki kamwe kwenye kifaa chako.","feat1_title":"Ubora kamili","feat1_body":"Hakuna kupunguzwa kwa siri. Picha yako hubadilishwa kwa vipimo vyake vya asili — kila pikseli inabaki.","feat2_title":"Faragha 100%","feat2_body":"Hatuhifadhi wala kuona picha yoyote. Picha zako zinabaki kwenye kifaa chako muda wote.","feat3_title":"Uchaguzi mzuri wa muundo","feat3_body":"PNG kwa uwazi, JPG kwa picha, WebP kwa wavuti ya kisasa — chagua muundo unaofaa matumizi yako.","feat4_title":"Bure milele","feat4_body":"Hakuna alama za maji, hakuna kujisajili. Ni bure, na ukubwa wa juu wa faili ni 100MB.","faq_title":"Maswali yanayoulizwa mara kwa mara","faq1_q":"Ninaweza kubadilisha kati ya miundo gani?","faq1_a":"Unaweza kubadilisha kati ya JPG, PNG na WebP. GIF haipatikani kama matokeo kwa sababu vivinjari haviwezi kutengeneza faili za GIF.","faq2_q":"Je, kubadilisha kunapunguza ubora wa picha?","faq2_a":"Kubadilisha kunaweza kuathiri ubora kulingana na muundo na kiwango cha ubora ulichochagua. PNG haipotezi ubora, lakini JPEG na WebP zinaweza kubana kwa kupoteza ubora kidogo. Unaweza kurekebisha ubora wa JPEG na WebP.","faq3_q":"Je, kubadilisha kunabadilisha ukubwa wa picha yangu?","faq3_a":"Hapana. Zana hii inahifadhi vipimo vya asili kabisa. Tumia zana yetu ya Badilisha ukubwa wa picha ukihitaji kubadilisha vipimo.","faq4_q":"Kwa nini PNG yangu inaonekana tofauti baada ya kuibadilisha kuwa JPEG?","faq4_a":"JPEG haiwezi kuwa na uwazi. Sehemu zilizo wazi hujazwa rangi nyeupe unapobadilisha kuwa JPEG.","more_tools":"Gundua zana zaidi","more_compress":"Bana picha","more_resize":"Badilisha ukubwa wa picha","more_img2pdf":"Picha kuwa PDF","more_compress_pdf":"Bana PDF","more_merge_pdf":"Unganisha PDF","more_edit_pdf":"Hariri PDF","drop_aria":"Pakia picha ya kubadilisha — bofya, bonyeza Enter, au buruta na uachilie","format_aria":"Muundo wa matokeo","quality_aria":"Ubora wa matokeo","alt_original":"Picha ya asili","alt_converted":"Picha iliyobadilishwa","back_to_top":"Rudi juu","err_heic":"Picha za HEIC za iPhone bado hazitumiki. Kwenye iPhone yako, nenda Settings → Camera → Formats → \"Most Compatible\", au shiriki picha kama JPG kwanza.","err_type":"Tafadhali pakia picha ya JPG, PNG au WebP.","err_size":"Faili lina ukubwa wa {size}. Ukubwa wa juu unaoruhusiwa ni 100MB.","err_read":"Imeshindwa kusoma picha hii — huenda faili limeharibika. Tafadhali jaribu faili lingine.","err_no_image":"Tafadhali pakia picha kwanza.","status_converting":"Inabadilisha picha","converting_short":"Inabadilisha…","err_canvas":"Kivinjari chako kimeshindwa kuanza kubadilisha. Tafadhali jaribu kivinjari kingine.","err_too_big":"Picha hii ni kubwa sana (megapikseli {mp}) na kivinjari chako kimeishiwa na kumbukumbu. Jaribu kwenye kompyuta, au ipunguze kwanza kwa zana yetu ya Badilisha ukubwa wa picha.","err_failed":"Imeshindwa kubadilisha. Tafadhali jaribu picha nyingine.","stat_original":"Muundo wa asili","stat_new":"Muundo mpya","stat_size":"Ukubwa wa faili","smaller":"Ndogo zaidi","larger":"Kubwa zaidi","err_load":"Imeshindwa kufungua picha hii. Tafadhali jaribu faili lingine.","btn_converting":"⏳ Inabadilisha…","same_as_input":"Sawa na ya asili"}},"consent":{"settings":"Mipangilio ya vidakuzi","text":"Tunatumia vidakuzi vya Google Analytics kuhesabu wageni na kuona zana zinazotumika zaidi. Picha zako hazipakiwi, hazihifadhiwi wala kufuatiliwa kamwe.","more":"Sera ya faragha","reject":"Kataa","accept":"Kubali"}},"ar":{"tool_pages":{"image_converter":{"badge_private":"🔒 بدون رفع","badge_formats":"🔄 ٣ صيغ","badge_free":"🆓 مجاني بالكامل","drop_click":"انقر للرفع","drop_drag":"أو اسحب صورتك إلى هنا","drop_limit":"يدعم JPG وPNG وWebP • الحجم الأقصى: 100 ميغابايت","convert_to":"التحويل إلى:","same_title":"اخترت الصيغة نفسها.","same_body":"تحويل الملف إلى صيغته نفسها يعيد ترميزه، وقد يقلل الجودة قليلاً دون أي فائدة. اختر صيغة إخراج مختلفة للحصول على أفضل نتيجة.","webp_title":"إخراج WebP غير متاح في هذا المتصفح.","webp_body":"لا يستطيع متصفحك ترميز WebP، لذلك تم تعطيل هذا الخيار. جرّب JPG أو PNG، أو استخدم متصفحًا محدّثًا.","tip_png":"بدون فقدان، يدعم الشفافية","tip_jpg":"مضغوط، ممتاز للصور","tip_webp":"صيغة حديثة، صغيرة وواضحة","quality":"الجودة:","quality_hint":"جودة أعلى = ملف أكبر. جودة أقل = ملف أصغر.","btn_convert":"🔄 تحويل الصورة","original":"الأصلية","converted":"المحوّلة","complete":"اكتمل التحويل!","btn_download":"⬇️ تنزيل الصورة المحوّلة","btn_another":"🔄 تحويل صورة أخرى","donate_text":"💖 وفّرنا عليك بعض الوقت؟ ادعمنا بثمن فنجان قهوة لتبقى هذه الأداة مجانية!","donate_link":"☕ ادعم Kimosabe Tools","desc_title":"تحويل آمن داخل المتصفح","desc_body":"معظم أدوات التحويل على الإنترنت ترفع صورك الشخصية إلى خوادمها. أما Kimosabe Tools فتقوم بالعمل داخل متصفحك مباشرة — أسرع وأكثر أمانًا، ولا تغادر بياناتك جهازك أبدًا.","feat1_title":"دقة كاملة","feat1_body":"لا تصغير خفي. تُحوَّل صورتك بأبعادها الأصلية — مع الحفاظ على كل بكسل.","feat2_title":"خصوصية 100%","feat2_body":"لا نخزّن أي صورة ولا نراها. تبقى صورك على جهازك طوال العملية.","feat3_title":"اختيار ذكي للصيغة","feat3_body":"PNG للشفافية، وJPG للصور، وWebP للويب الحديث — اختر الصيغة المناسبة لاستخدامك.","feat4_title":"مجاني للأبد","feat4_body":"بدون علامات مائية وبدون تسجيل. مجاني، والحد الأقصى لحجم الملف 100 ميغابايت.","faq_title":"الأسئلة الشائعة","faq1_q":"ما الصيغ التي يمكنني التحويل بينها؟","faq1_a":"يمكنك التحويل بين JPG وPNG وWebP. صيغة GIF غير متاحة كإخراج لأن المتصفحات لا تستطيع ترميز ملفات GIF.","faq2_q":"هل يقلل التحويل من جودة الصورة؟","faq2_a":"قد يؤثر التحويل على الجودة حسب صيغة الإخراج وإعداد الجودة. صيغة PNG بدون فقدان، بينما قد تستخدم JPEG وWebP ضغطًا مع فقدان. يمكنك ضبط الجودة لصيغتي JPEG وWebP.","faq3_q":"هل يغيّر التحويل حجم صورتي؟","faq3_a":"لا. تحافظ الأداة على الدقة الأصلية تمامًا. استخدم أداة تغيير حجم الصورة إذا احتجت إلى تغيير الأبعاد.","faq4_q":"لماذا تبدو صورة PNG مختلفة بعد تحويلها إلى JPEG؟","faq4_a":"صيغة JPEG لا تدعم الشفافية. تُملأ المناطق الشفافة باللون الأبيض عند التحويل إلى JPEG.","more_tools":"اكتشف المزيد من الأدوات","more_compress":"ضغط الصورة","more_resize":"تغيير حجم الصورة","more_img2pdf":"صورة إلى PDF","more_compress_pdf":"ضغط PDF","more_merge_pdf":"دمج PDF","more_edit_pdf":"تعديل PDF","drop_aria":"ارفع صورة لتحويلها — انقر أو اضغط Enter أو اسحبها وأفلتها","format_aria":"صيغة الإخراج","quality_aria":"جودة الإخراج","alt_original":"الصورة الأصلية","alt_converted":"الصورة المحوّلة","back_to_top":"العودة إلى الأعلى","err_heic":"صور HEIC من iPhone غير مدعومة بعد. على جهاز iPhone، انتقل إلى الإعدادات ← الكاميرا ← التنسيقات ← \"الأكثر توافقًا\"، أو شارك الصورة بصيغة JPG أولاً.","err_type":"يرجى رفع صورة بصيغة JPG أو PNG أو WebP.","err_size":"حجم الملف {size}. الحد الأقصى المسموح به 100 ميغابايت.","err_read":"تعذّرت قراءة هذه الصورة — قد يكون الملف تالفًا. يرجى تجربة ملف آخر.","err_no_image":"يرجى رفع صورة أولاً.","status_converting":"جارٍ تحويل الصورة","converting_short":"جارٍ التحويل…","err_canvas":"لم يتمكن متصفحك من بدء التحويل. يرجى تجربة متصفح آخر.","err_too_big":"هذه الصورة كبيرة جدًا ({mp} ميغابكسل) ونفدت ذاكرة متصفحك. جرّب على حاسوب، أو صغّرها أولاً باستخدام أداة تغيير حجم الصورة.","err_failed":"فشل التحويل. يرجى تجربة صورة أخرى.","stat_original":"الصيغة الأصلية","stat_new":"الصيغة الجديدة","stat_size":"حجم الملف","smaller":"أصغر","larger":"أكبر","err_load":"تعذّر تحميل هذه الصورة. يرجى تجربة ملف آخر.","btn_converting":"⏳ جارٍ التحويل…","same_as_input":"نفس صيغة الأصل"}},"consent":{"settings":"إعدادات ملفات تعريف الارتباط","text":"نستخدم ملفات تعريف الارتباط من Google Analytics لإحصاء الزيارات ومعرفة الأدوات الأكثر استخدامًا. لا تُرفع صورك أبدًا ولا تُخزَّن ولا تُتتبَّع.","more":"سياسة الخصوصية","reject":"رفض","accept":"قبول"}}}</script>
 
   <script>
+    // ─── Translation helper ───────────────────────────────────────────────
+    // Translations for this page are built in (the <script id="page-i18n"> block
+    // above), so the page works on its own — no need to edit /lang/*.json.
+    // If your /lang/xx.json files ever contain the same keys, those win.
+    // i18n.js still translates the shared parts (menu, footer).
+    const I18N = (() => {
+      const OWN = ['tool_pages.image_converter.', 'consent.'];        // keys this page translates itself
+      let BUILT_IN = {};
+      try { BUILT_IN = JSON.parse(document.getElementById('page-i18n').textContent); } catch (_) {}
+      const cache = {};
+      let siteDict = null, lang = 'en', loaded = false;
+      const listeners = [];
+
+      function currentLang() {
+        const sel = document.querySelector('#lang-switcher select');
+        return (document.documentElement.lang || (sel && sel.value) || 'en').toLowerCase();
+      }
+      function dig(dict, key) {
+        if (!dict) return undefined;
+        if (typeof dict[key] === 'string') return dict[key];          // flat "a.b.c" keys
+        return key.split('.').reduce((o, p) => (o && typeof o === 'object') ? o[p] : undefined, dict);
+      }
+      function lookup(key) {
+        if (lang === 'en' || lang.startsWith('en-')) return undefined;
+        const v = dig(siteDict, key);
+        if (typeof v === 'string' && v) return v;
+        return dig(BUILT_IN[lang] || BUILT_IN[lang.split('-')[0]], key);
+      }
+      function t(key, fallback, vars) {
+        let str = lookup(key);
+        if (typeof str !== 'string' || !str) str = fallback;
+        if (vars) for (const v in vars) str = str.split('{' + v + '}').join(vars[v]);
+        return str;
+      }
+      const isOwn = (key) => OWN.some(p => key.indexOf(p) === 0);
+
+      // Remember the English text once, before anything is translated
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        if (isOwn(el.dataset.i18n)) el.dataset.i18nEn = el.textContent.trim();
+      });
+
+      function apply() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          if (isOwn(el.dataset.i18n) && el.dataset.i18nEn !== undefined)
+            el.textContent = t(el.dataset.i18n, el.dataset.i18nEn);
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+          if (!el.dataset.i18nAriaEn) el.dataset.i18nAriaEn = el.getAttribute('aria-label') || '';
+          el.setAttribute('aria-label', t(el.dataset.i18nAria, el.dataset.i18nAriaEn));
+        });
+        document.querySelectorAll('[data-i18n-alt]').forEach(el => {
+          if (!el.dataset.i18nAltEn) el.dataset.i18nAltEn = el.getAttribute('alt') || '';
+          el.setAttribute('alt', t(el.dataset.i18nAlt, el.dataset.i18nAltEn));
+        });
+      }
+      async function load() {
+        const want = currentLang();
+        if (want === lang && loaded) return;
+        lang = want; loaded = true;
+        siteDict = null;
+        if (!(lang === 'en' || lang.startsWith('en-'))) {
+          if (!(lang in cache)) {
+            try {
+              const r = await fetch('/lang/' + lang + '.json', { cache: 'force-cache' });
+              cache[lang] = r.ok ? await r.json() : null;
+            } catch (_) { cache[lang] = null; }
+          }
+          if (lang !== currentLang()) return;         // changed again while loading
+          siteDict = cache[lang];
+        }
+        apply();
+        listeners.forEach(fn => { try { fn(); } catch (_) {} });
+      }
+      // React when the language changes (i18n.js sets <html lang> / the switcher)
+      new MutationObserver(() => load()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
+      document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#lang-switcher')) setTimeout(load, 50); });
+      document.addEventListener('DOMContentLoaded', () => setTimeout(load, 0));
+      window.addEventListener('load', () => setTimeout(() => { loaded = false; load(); }, 0));  // after i18n.js has run
+      apply();
+      return { t, onChange: fn => listeners.push(fn) };
+    })();
+    const t  = I18N.t;
+    const TK = 'tool_pages.image_converter.';
+
+    // ─── Cookie banner wiring ─────────────────────────────────────────────
+    (() => {
+      const banner = document.getElementById('consent-banner');
+      const close  = (v) => { window.ktConsent && window.ktConsent.set(v); banner.classList.remove('show'); };
+      document.getElementById('consent-accept').addEventListener('click', () => close('granted'));
+      document.getElementById('consent-reject').addEventListener('click', () => close('denied'));
+      document.getElementById('cookie-settings').addEventListener('click', () => banner.classList.add('show'));
+      if (window.ktConsent && window.ktConsent.needsBanner) banner.classList.add('show');
+    })();
+
     // ─── DOM refs ─────────────────────────────────────────────────────────
     const imageInput       = document.getElementById('imageInput');
     const dropZone         = document.getElementById('drop-zone');
@@ -1359,7 +1555,8 @@
     let currentPreviewUrl  = null;   // tracked separately to avoid leak
     let activeFile         = null;
     let originalImageData  = null;   // object URL of the uploaded file
-    let loadToken          = 0;      // ignores a slow load if a newer file was chosen
+    let loadToken          = 0;
+    let lastStats          = null;   // re-renders the result panel in the current language      // ignores a slow load if a newer file was chosen
     let selectedFormat     = 'image/png';
     let selectedExtension  = 'png';
 
@@ -1493,16 +1690,16 @@
       if (!type && BY_EXT[ext]) type = BY_EXT[ext];
 
       if (ext === 'heic' || ext === 'heif' || /hei[cf]/.test(type)) {
-        alert('iPhone HEIC photos are not supported yet. On your iPhone, go to Settings → Camera → Formats → "Most Compatible", or share the photo as JPG first.');
+        alert(t(TK + 'err_heic', 'iPhone HEIC photos are not supported yet. On your iPhone, go to Settings → Camera → Formats → "Most Compatible", or share the photo as JPG first.'));
         return;
       }
       if (!ALLOWED.includes(type)) {
-        alert('Please upload a JPG, PNG, or WebP image.');
+        alert(t(TK + 'err_type', 'Please upload a JPG, PNG, or WebP image.'));
         return;
       }
 
       if (file.size > 100 * 1024 * 1024) {
-        alert(`File is ${formatBytes(file.size)}. Maximum allowed size is 100MB.`);
+        alert(t(TK + 'err_size', 'File is {size}. Maximum allowed size is 100MB.', { size: formatBytes(file.size) }));
         return;
       }
 
@@ -1512,6 +1709,7 @@
 
       safeRevoke(originalImageData);
       activeFile = { name: file.name, size: file.size, type: type, file: file };
+      setBusy(false);                     // a conversion still running for the old image is dropped
 
       // Reset UI
       controls.style.display      = 'block';
@@ -1568,13 +1766,13 @@
         }
       };
       probe.onerror = () => {
+        safeRevoke(url);                    // free it even if a newer file was chosen
         if (token !== loadToken) return;
-        safeRevoke(url);
         originalImageData = null;
         controls.style.display    = 'none';
         previewArea.style.display = 'none';
         statusArea.style.display  = 'block';
-        statusText.textContent    = 'Could not read this image — the file may be damaged. Please try another file.';
+        statusText.textContent    = t(TK + 'err_read', 'Could not read this image — the file may be damaged. Please try another file.');
       };
       probe.src = url;
     }
@@ -1582,7 +1780,7 @@
     // ─── Core conversion ─────────────────────────────────────────────────
     function convertImage() {
       if (!originalImageData || !activeFile) {
-        alert('Please upload an image first.');
+        alert(t(TK + 'err_no_image', 'Please upload an image first.'));
         return;
       }
 
@@ -1592,20 +1790,25 @@
 
       setBusy(true);
       statusArea.style.display      = 'block';
-      statusText.innerHTML          = `Converting image<span class="loading-dots"><span></span><span></span><span></span></span>`;
+      statusText.textContent        = t(TK + 'status_converting', 'Converting image');
+      statusText.insertAdjacentHTML('beforeend', '<span class="loading-dots"><span></span><span></span><span></span></span>');
       resultsDisplay.style.display  = 'none';
       downloadBtn.style.display     = 'none';
       convertedPreview.src          = '';
-      convertedSizeEl.textContent   = 'Converting…';
+      convertedSizeEl.textContent   = t(TK + 'converting_short', 'Converting…');
+
+      // Remember which image this conversion belongs to. If a new image is
+      // uploaded or Reset is pressed before it finishes, the old result is dropped.
+      const convertToken = loadToken;
+      const formatAtStart = selectedFormat, extAtStart = selectedExtension;
 
       const img = new Image();
-      img.src = originalImageData;
-
       img.onload = () => {
+        if (convertToken !== loadToken) return;
         const canvas = document.createElement('canvas');
         const ctx    = canvas.getContext('2d');
         if (!ctx) {
-          fail('Your browser could not start image conversion. Please try another browser.');
+          fail(t(TK + 'err_canvas', 'Your browser could not start image conversion. Please try another browser.'));
           return;
         }
 
@@ -1615,7 +1818,7 @@
         canvas.height = img.naturalHeight;
 
         // White background for JPEG to handle transparent inputs
-        if (selectedFormat === 'image/jpeg') {
+        if (formatAtStart === 'image/jpeg') {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
@@ -1623,40 +1826,36 @@
         ctx.drawImage(img, 0, 0);
 
         // Quality: only meaningful for lossy formats
-        const quality = LOSSY_FORMATS.has(selectedFormat)
+        const quality = LOSSY_FORMATS.has(formatAtStart)
           ? qualitySlider.value / 100
           : undefined;
 
         const done = (blob) => {
+          if (convertToken !== loadToken) return;  // outdated: a newer image is loaded
           setBusy(false);
           if (!blob || blob.size === 0) {
             const mp = Math.round(canvas.width * canvas.height / 1e6);
             fail(mp > 16
-              ? `This image is very large (${mp} megapixels) and your browser ran out of memory. Try it on a computer, or resize it first with our Resize Image tool.`
-              : 'Conversion failed. Please try another image.');
+              ? t(TK + 'err_too_big', 'This image is very large ({mp} megapixels) and your browser ran out of memory. Try it on a computer, or resize it first with our Resize Image tool.', { mp })
+              : t(TK + 'err_failed', 'Conversion failed. Please try another image.'));
             return;
           }
 
-          const oldSize = activeFile.size;
-          const newSize = blob.size;
-          const rawDiff = oldSize - newSize;
-          const absPct = Math.abs((rawDiff / oldSize) * 100).toFixed(1);
+          const oldSize  = activeFile.size;
+          const newSize  = blob.size;
+          const rawDiff  = oldSize - newSize;
+          const absPct   = Math.abs((rawDiff / oldSize) * 100).toFixed(1);
           const isSmaller = rawDiff > 0;
-          const isSameSize = rawDiff === 0;
-
-          const sizeLabel = isSameSize
-            ? 'Same size'
-            : `${isSmaller ? '▼ Smaller' : '▲ Larger'} ${absPct}%`;
 
           // Track preview URL separately so it can be revoked independently
           currentDownloadUrl             = URL.createObjectURL(blob);   // one URL for preview + download
           currentPreviewUrl              = currentDownloadUrl;
           convertedPreview.src           = currentDownloadUrl;
-          convertedFormatEl.textContent  = getFormatName(selectedFormat);
+          convertedFormatEl.textContent  = getFormatName(formatAtStart);
           convertedSizeEl.textContent    = formatBytes(newSize);
 
           const baseName      = activeFile.name.replace(/\.[^/.]+$/, '');
-          const outName       = `${baseName}_converted.${selectedExtension}`;
+          const outName       = `${baseName}_converted.${extAtStart}`;
           downloadBtn.href     = currentDownloadUrl;
           downloadBtn.download = outName;
           downloadBtn.style.display = 'inline-flex';
@@ -1664,25 +1863,26 @@
           // Show the actual download filename (matches the saved file)
           resultFilename.textContent = outName;
 
-          conversionStats.innerHTML = `
+          lastStats = () => conversionStats.innerHTML = `
             <div class="stat-item">
-              <span class="stat-label">Original Format</span>
+              <span class="stat-label">${esc(t(TK + 'stat_original', 'Original Format'))}</span>
               <span class="stat-value">${getFormatName(activeFile.type)}</span>
-              <span class="format-badge">.${getFileExtension(activeFile.name)}</span>
+              <span class="format-badge">.${esc(getFileExtension(activeFile.name))}</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">New Format</span>
-              <span class="stat-value">${getFormatName(selectedFormat)}</span>
-              <span class="format-badge">.${selectedExtension}</span>
+              <span class="stat-label">${esc(t(TK + 'stat_new', 'New Format'))}</span>
+              <span class="stat-value">${getFormatName(formatAtStart)}</span>
+              <span class="format-badge">.${extAtStart}</span>
             </div>
             <div class="stat-item">
-              <span class="stat-label">File Size</span>
+              <span class="stat-label">${esc(t(TK + 'stat_size', 'File Size'))}</span>
               <span class="stat-value">${formatBytes(newSize)}</span>
               <span class="format-badge" style="background:${isSmaller ? '#22c55e' : '#f59e0b'}">
-                ${isSmaller ? '▼' : '▲'} ${isSmaller ? 'Smaller' : 'Larger'} ${absPct}%
+                ${isSmaller ? '▼' : '▲'} ${esc(isSmaller ? t(TK + 'smaller', 'Smaller') : t(TK + 'larger', 'Larger'))} ${absPct}%
               </span>
             </div>
           `;
+          lastStats();
 
           statusArea.style.display     = 'none';
           resultsDisplay.style.display = 'block';
@@ -1693,7 +1893,7 @@
               event_category:  'tool_usage',
               event_label:     'image_converter',
               from_format:     getFormatName(activeFile.type),
-              to_format:       getFormatName(selectedFormat),
+              to_format:       getFormatName(formatAtStart),
               size_direction:  isSmaller ? 'smaller' : 'larger',
               size_change_pct: absPct,
               transport_type:  'beacon'
@@ -1701,18 +1901,35 @@
           }
         };
         try {
-          canvas.toBlob(done, selectedFormat, quality);
+          canvas.toBlob(done, formatAtStart, quality);
         } catch (err) {
           done(null);
         }
       };
 
-      img.onerror = () => fail('Could not load this image. Please try another file.');
+      img.onerror = () => { if (convertToken === loadToken) fail(t(TK + 'err_load', 'Could not load this image. Please try another file.')); };
+      img.src = originalImageData;
     }
+
+    // Escape text placed into innerHTML (translations and file names)
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', resetTool);
+
+    // When the language changes, refresh text the script wrote itself
+    I18N.onChange(() => {
+      const same = t(TK + 'same_as_input', 'Same as input');
+      formatOptions.forEach(el => el.dataset.sameLabel = same);
+      setBusy(convertBtn.dataset.busy === '1');
+      if (lastStats) lastStats();
+    });
 
     function setBusy(on) {
       convertBtn.disabled    = on;
-      convertBtn.textContent = on ? '⏳ Converting…' : '🔄 Convert Image';
+      convertBtn.dataset.busy = on ? '1' : '';
+      convertBtn.textContent = on ? t(TK + 'btn_converting', '⏳ Converting…') : t(TK + 'btn_convert', '🔄 Convert Image');
     }
 
     function fail(message) {
@@ -1732,6 +1949,7 @@
       activeFile         = null;
       originalImageData  = null;
       loadToken++;
+      lastStats = null;
       setBusy(false);
 
       controls.style.display       = 'none';
