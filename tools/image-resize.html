@@ -1438,8 +1438,8 @@
         }
       };
       img.onerror = () => {
+        safeRevoke(url);                    // free it even if a newer file was chosen
         if (token !== loadToken) return;
-        safeRevoke(url);
         controls.style.display = 'none';
         showError(t(TK + 'err_read', 'Could not read this image — the file may be damaged. Please try another file.'));
       };
@@ -1472,9 +1472,9 @@
     }
 
     // Returns the finished canvas at exactly W × H
-    function render(W, H, mime) {
+    function render(W, H, mime, selectedFit = fit) {
       const ow = originalWidth, oh = originalHeight;
-      const mode = shapeChanges(W, H) ? fit : 'stretch';   // same shape: all modes are equal
+      const mode = shapeChanges(W, H) ? selectedFit : 'stretch';   // same shape: all modes are equal
 
       // Which part of the photo is used, and where it goes on the output
       let sx = 0, sy = 0, sw = ow, sh = oh;          // source region
@@ -1526,11 +1526,18 @@
       const mime    = outputMime();
       const quality = mime === 'image/png' ? undefined : qualitySlider.value / 100;
 
+      // Remember which image and settings this resize belongs to. If a new image
+      // is uploaded or Reset is pressed before it finishes, the old result is dropped.
+      const resizeToken = loadToken;
+      const fitAtStart  = fit;
+      const lockAtStart = maintainAspect;
+
       // Let the "Resizing…" message paint before the heavy work starts
       setTimeout(() => {
+        if (resizeToken !== loadToken) return;
         let result;
         try {
-          result = render(W, H, mime);
+          result = render(W, H, mime, fitAtStart);
         } catch (err) {
           setBusy(false);
           showError(err && err.message === 'no-canvas'
@@ -1540,13 +1547,14 @@
         }
 
         const done = (blob) => {
+          if (resizeToken !== loadToken) return;   // outdated: a newer image is loaded
           setBusy(false);
           if (!blob || !blob.size) {
             showError(t(TK + 'err_memory', 'Your browser ran out of memory for this size. Try a smaller size, or use a computer.'));
             resizedSizeEl.textContent = '—';
             return;
           }
-          showResult(blob, W, H, mime, result.mode);
+          showResult(blob, W, H, mime, result.mode, lockAtStart);
         };
         try { result.canvas.toBlob(done, mime, quality); }
         catch (_) { done(null); }
@@ -1554,7 +1562,7 @@
     }
     resizeBtn.addEventListener('click', resizeImage);
 
-    function showResult(blob, W, H, mime, mode) {
+    function showResult(blob, W, H, mime, mode, lockAtStart) {
       resultUrl = URL.createObjectURL(blob);
       const ext      = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
       const baseName = activeFile.name.replace(/\.[^/.]+$/, '');
@@ -1606,7 +1614,7 @@
           event_category: 'tool_usage', event_label: 'resize_image',
           from_dimensions: `${originalWidth}x${originalHeight}`,
           to_dimensions: `${W}x${H}`, fit_mode: mode,
-          aspect_locked: maintainAspect, transport_type: 'beacon'
+          aspect_locked: lockAtStart, transport_type: 'beacon'
         });
       }
     }
