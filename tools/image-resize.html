@@ -55,7 +55,7 @@
         "@type": "BreadcrumbList",
         "itemListElement": [
           { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://kimosabetools.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://kimosabetools.com/index.html#tools" },
+          { "@type": "ListItem", "position": 2, "name": "Tools", "item": "https://kimosabetools.com/#tools" },
           { "@type": "ListItem", "position": 3, "name": "Resize Image", "item": "https://kimosabetools.com/tools/image-resize" }
         ]
       },
@@ -65,22 +65,22 @@
           {
             "@type": "Question",
             "name": "Can I resize an image without losing quality?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Reducing an image generally preserves quality well. Enlarging always involves some quality loss since new pixels must be interpolated. Our tool uses the browser's high-quality smoothing algorithm for the sharpest results in both cases." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Making an image smaller keeps it sharp: the tool shrinks it in several smooth steps instead of one big jump, which avoids jagged edges. Making an image bigger always softens it a little, because new pixels have to be filled in." }
           },
           {
             "@type": "Question",
             "name": "Will resizing change the file format?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. JPG images are saved as JPG, PNG as PNG, and WebP as WebP. If you also want to change format, use our Image Converter tool after resizing." }
+            "acceptedAnswer": { "@type": "Answer", "text": "No. JPG images are saved as JPG, PNG as PNG, and WebP as WebP. The only exception is older browsers that cannot create WebP files; there the image is saved as PNG and the tool tells you. To change format on purpose, use our Image Converter after resizing." }
           },
           {
             "@type": "Question",
-            "name": "How do I resize an image for Instagram?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Upload your image, then click the Instagram preset (1080×1080). The dimensions fill in automatically. Click Resize and download. For Stories (1080×1920) enter the dimensions manually." }
+            "name": "How do I resize an image for Instagram or WhatsApp Status?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Upload your photo and tap a preset: Instagram Square (1080×1080), Instagram Portrait (1080×1350) or Story / Status (1080×1920). If your photo is a different shape, choose Crop to fill to fill the frame, or Fit inside to keep the whole photo with borders. Then tap Resize and download." }
           },
           {
             "@type": "Question",
             "name": "Is there a maximum size I can resize to?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Upload limit is 100MB. Output dimensions are capped at 10,000 × 10,000 pixels to protect your browser from running out of memory on very large canvases." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Uploads can be up to 100MB, and the output up to 10,000 pixels per side. Phones have less memory than computers, so on a phone the output is limited to about 16 megapixels (for example 4,000 × 4,000). For bigger sizes, use a computer." }
           }
         ]
       }
@@ -88,13 +88,69 @@
   }
   </script>
   
-  <!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-H50NB3F51Q"></script>
+  <!-- Google Analytics with cookie consent (same block goes on every page) -->
   <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-H50NB3F51Q', { 'anonymize_ip': true, 'allow_google_signals': false, 'allow_ad_personalization_signals': false });
+    (function () {
+      var GA_ID = 'G-H50NB3F51Q';
+      var KEY   = 'kt_consent';             // 'granted' | 'denied' | null (not asked yet)
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+
+      // Consent-first defaults. Ads storage is never used on this site.
+      // EU/EEA + UK + Switzerland: analytics is OFF until the visitor accepts.
+      gtag('consent', 'default', {
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU',
+                 'MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']
+      });
+      gtag('consent', 'default', {
+        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+        analytics_storage: 'granted'
+      });
+
+      var choice = null;
+      try { choice = localStorage.getItem(KEY); } catch (e) {}
+
+      // Visitors whose clock is set to a European time zone get the banner.
+      var tz = '';
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      var needsConsent = /^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe))/.test(tz);
+
+      function loadGA() {
+        if (window.__gaLoaded) return; window.__gaLoaded = true;
+        var sc = document.createElement('script');
+        sc.async = true; sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+        document.head.appendChild(sc);
+        gtag('js', new Date());
+        gtag('config', GA_ID, { anonymize_ip: true, allow_google_signals: false, allow_ad_personalization_signals: false });
+      }
+
+      if (choice === 'granted') { gtag('consent', 'update', { analytics_storage: 'granted' }); loadGA(); }
+      else if (choice === 'denied') { gtag('consent', 'update', { analytics_storage: 'denied' }); }
+      else if (!needsConsent) { loadGA(); }   // outside Europe: works as before; banner not shown
+
+      window.ktConsent = {
+        needsBanner: choice === null && needsConsent,
+        set: function (value) {
+          try { localStorage.setItem(KEY, value); } catch (e) {}
+          gtag('consent', 'update', { analytics_storage: value });
+          if (value === 'granted') loadGA();
+          else {
+            // Remove any analytics cookies already set on this site
+            document.cookie.split(';').forEach(function (c) {
+              var name = c.split('=')[0].trim();
+              if (/^_ga/.test(name)) {
+                var host = location.hostname.replace(/^www\./, '');
+                ['', '.' + host, host].forEach(function (d) {
+                  document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
+                });
+              }
+            });
+          }
+        }
+      };
+    })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -562,7 +618,10 @@
       .preset-grid { grid-template-columns: repeat(2, 1fr); }
       .feature-grid { grid-template-columns: 1fr; }
       .tools-grid { grid-template-columns: repeat(2, 1fr); }
-      .nav-links { display: none; }
+      .nav-links { gap: 0.5rem; }
+      .nav-links a:not(.support-btn) { display: none; }
+      .support-btn { padding: 0.5rem 1rem; font-size: 0.85rem; }
+      .nav-logo span { font-size: 1.1rem; }
       .action-buttons { flex-direction: column; }
       .btn { width: 100%; min-width: auto; }
       .resize-stats { grid-template-columns: 1fr; }
@@ -588,6 +647,74 @@
       .stat-item { background: var(--gray-200); }
     }
   
+    /* ── Cookie consent banner ── */
+    .consent-banner {
+      position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 2000;
+      max-width: 720px; margin: 0 auto;
+      background: #fff; color: #343a40;
+      border: 1px solid #dee2e6; border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      padding: 1rem 1.25rem;
+      display: none; align-items: center; gap: 1rem; flex-wrap: wrap;
+      animation: slideUp 0.4s ease-out;
+    }
+    .consent-banner.show { display: flex; }
+    .consent-banner p { flex: 1 1 320px; margin: 0; font-size: 0.92rem; line-height: 1.5; }
+    .consent-banner p a { color: var(--primary); }
+    .consent-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .consent-actions button {
+      font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+      padding: 0.6rem 1.2rem; border-radius: 50px; border: 2px solid var(--primary);
+    }
+    .consent-accept { background: var(--primary); color: #fff; }
+    .consent-reject { background: transparent; color: var(--primary); }
+    .cookie-settings-link {
+      background: none; border: none; padding: 0; font: inherit; cursor: pointer;
+      color: inherit; text-decoration: none;
+    }
+    .cookie-settings-link:hover { text-decoration: underline; }
+    @media (prefers-color-scheme: dark) {
+      .consent-banner { background: #2d2d2d; color: #e0e0e0; border-color: #404040; }
+      .consent-reject { color: #8fa4ff; border-color: #8fa4ff; }
+    }
+    @media (max-width: 768px) {
+      .consent-banner { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; }
+      .consent-actions { width: 100%; }
+      .consent-actions button { flex: 1; }
+    }
+
+    /* ── Fit mode (shape changes) ── */
+    .fit-mode { margin-top: var(--space-md); padding: var(--space-md); border-radius: var(--radius-md);
+                background: rgba(67,97,238,0.05); border: 1px solid rgba(67,97,238,0.18); animation: slideUp 0.3s ease-out; }
+    .fit-mode-title { text-align: center; font-weight: 600; color: var(--gray-800); margin-bottom: var(--space-sm); }
+    .fit-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
+    .fit-option { font: inherit; cursor: pointer; text-align: center; padding: 0.75rem; border-radius: var(--radius-md);
+                  background: var(--gray-100); border: 2px solid var(--gray-300); color: var(--gray-800);
+                  display: flex; flex-direction: column; align-items: center; gap: 0.15rem; transition: all 0.2s; }
+    .fit-option:hover { border-color: var(--primary); }
+    .fit-option:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(67,97,238,0.25); }
+    .fit-option.active { border-color: var(--primary); background: rgba(67,97,238,0.1); }
+    .fit-icon { font-size: 1.4rem; }
+    .fit-name { font-weight: 700; color: var(--dark); }
+    .fit-tip { font-size: 0.78rem; color: var(--gray-600); }
+    @media (max-width: 768px) {
+      .tool-wrapper { padding: 1rem; }
+      .controls-panel { padding: 1.25rem 1rem; }
+      .fit-options { grid-template-columns: 1fr; }
+      .fit-option { flex-direction: row; text-align: left; gap: 0.75rem; padding: 0.65rem 0.9rem; }
+      .fit-option .fit-name { min-width: 6.5rem; }
+      .fit-option .fit-tip { flex: 1; }
+      .preset-item { padding: 0.75rem 0.5rem; }
+    }
+    .status-area.is-error { background: rgba(239,68,68,0.06); border-color: rgba(239,68,68,0.3); }
+    .status-area.is-error #status-text { color: #b91c1c; margin-bottom: 0; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+    @media (prefers-color-scheme: dark) {
+      .fit-option { background: var(--gray-200); border-color: var(--gray-300); }
+      .info-note.info { color: #c7d2fe; } .info-note.warn { color: #fcd34d; }
+      .status-area.is-error #status-text { color: #fca5a5; }
+    }
+
     /* ── i18n additions: language switcher pill + RTL (appended by patcher) ── */
     #lang-switcher { display: inline-flex; align-items: center; }
     #lang-switcher select {
@@ -609,15 +736,15 @@
 <body>
   <nav class="sticky-nav">
     <div class="nav-container">
-      <a href="../index.html" class="nav-logo">
+      <a href="/" class="nav-logo">
         <div class="nav-logo-img">
-          <img src="https://kimosabetools.com/favicon-16x16.png" alt="Kimosabe Tools Logo" width="40" height="40">
+          <img src="https://kimosabetools.com/apple-touch-icon.png" alt="Kimosabe Tools Logo" width="40" height="40">
         </div>
         <span>Kimosabe Tools</span>
       </a>
       <div class="nav-links">
-        <a href="../index.html#tools" data-i18n="nav.all_tools">All Tools</a>
-        <a href="../index.html#features" data-i18n="nav.features">Features</a>
+        <a href="/#tools" data-i18n="nav.all_tools">All Tools</a>
+        <a href="/#features" data-i18n="nav.features">Features</a>
         <a href="../about.html" data-i18n="nav.about">About</a>
         <a href="../donate.html" class="support-btn" data-i18n="nav.donate">☕ Support</a>
         <span id="lang-switcher"></span>
@@ -631,109 +758,140 @@
 
     <div class="tool-header">
       <div class="tool-breadcrumb">
-        <a href="../index.html" data-i18n="nav.home">Home</a> /
-        <a href="../index.html#tools" data-i18n="nav.tools">Tools</a> /
+        <a href="/" data-i18n="nav.home">Home</a> /
+        <a href="/#tools" data-i18n="nav.tools">Tools</a> /
         <span data-i18n="tools.image_resize.title">Resize Image</span>
       </div>
       <h1 data-i18n="tools.image_resize.title">Resize Image Online Free</h1>
       <p data-i18n="tool_pages.image_resize.subtitle">Change image dimensions to exact pixels. Lock aspect ratio, use social media presets, or enter custom sizes. 100% private — images never leave your browser.</p>
       <div style="margin-top:var(--space-sm); display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
-        <span style="background:rgba(67,97,238,0.1); color:var(--primary); padding:0.5rem 1rem; border-radius:50px; font-size:0.9rem; font-weight:500;">🔒 No Uploads</span>
-        <span style="background:rgba(247,37,133,0.1); color:var(--accent); padding:0.5rem 1rem; border-radius:50px; font-size:0.9rem; font-weight:500;">📐 Pixel Perfect</span>
-        <span style="background:rgba(34,197,94,0.1); color:#22c55e; padding:0.5rem 1rem; border-radius:50px; font-size:0.9rem; font-weight:500;">🆓 Completely Free</span>
+        <span style="background:rgba(67,97,238,0.1); color:var(--primary); padding:0.5rem 1rem; border-radius:50px; font-size:0.9rem; font-weight:500;" data-i18n="tool_pages.image_resize.badge_private">🔒 No Uploads</span>
+        <span style="background:rgba(247,37,133,0.1); color:var(--accent); padding:0.5rem 1rem; border-radius:50px; font-size:0.9rem; font-weight:500;" data-i18n="tool_pages.image_resize.badge_pixel">📐 Pixel Perfect</span>
+        <span style="background:rgba(34,197,94,0.1); color:#22c55e; padding:0.5rem 1rem; border-radius:50px; font-size:0.9rem; font-weight:500;" data-i18n="tool_pages.image_resize.badge_free">🆓 Completely Free</span>
       </div>
     </div>
 
     <section class="tool-wrapper">
 
       <!-- Drop zone — no onclick attr; JS + keyboard accessible -->
-      <div id="drop-zone" role="button" tabindex="0" aria-label="Upload an image to resize — click, press Enter, or drag and drop">
+      <div id="drop-zone" role="button" tabindex="0" aria-label="Upload an image to resize — click, press Enter, or drag and drop" data-i18n-aria="tool_pages.image_resize.drop_aria">
         <div class="drop-zone-content">
           <span class="icon" aria-hidden="true">📐</span>
-          <p><strong>Click to upload</strong> or drag your image here</p>
-          <span class="file-limit">JPG, PNG, WebP • Maximum size: 100MB</span>
+          <p><strong data-i18n="tool_pages.image_resize.drop_click">Click to upload</strong> <span data-i18n="tool_pages.image_resize.drop_drag">or drag your image here</span></p>
+          <span class="file-limit" data-i18n="tool_pages.image_resize.drop_limit">JPG, PNG, WebP • Maximum size: 100MB</span>
         </div>
         <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp" hidden />
       </div>
 
       <!-- Controls panel -->
       <div id="controls" class="controls-panel">
-        <h3>Resize Settings</h3>
+        <h3 data-i18n="tool_pages.image_resize.settings">Resize Settings</h3>
 
         <!-- Dimension controls -->
         <div class="dimension-controls">
           <div class="dimension-group">
-            <label for="widthInput">Width</label>
+            <label for="widthInput" data-i18n="tool_pages.image_resize.width">Width</label>
             <div class="dimension-input">
-              <input type="number" id="widthInput" min="1" max="10000" placeholder="Width">
+              <input type="number" id="widthInput" min="1" max="10000" step="1" inputmode="numeric" placeholder="Width">
               <span class="dimension-unit">px</span>
             </div>
           </div>
 
           <div class="aspect-lock">
-            <label style="font-size:0.85rem; color:var(--gray-600);" id="aspectLabel">Aspect Ratio</label>
-            <div id="aspectToggle" class="aspect-toggle active" role="button" tabindex="0" aria-pressed="true" aria-labelledby="aspectLabel" aria-label="Maintain aspect ratio" title="Maintain aspect ratio">
+            <span style="font-size:0.85rem; color:var(--gray-600);" id="aspectLabel" data-i18n="tool_pages.image_resize.aspect">Aspect Ratio</span>
+            <button type="button" id="aspectToggle" class="aspect-toggle active" aria-pressed="true" aria-label="Aspect ratio locked — click to unlock" title="Aspect ratio locked — click to unlock">
               <span class="icon" aria-hidden="true">🔗</span>
-            </div>
+            </button>
           </div>
 
           <div class="dimension-group">
-            <label for="heightInput">Height</label>
+            <label for="heightInput" data-i18n="tool_pages.image_resize.height">Height</label>
             <div class="dimension-input">
-              <input type="number" id="heightInput" min="1" max="10000" placeholder="Height">
+              <input type="number" id="heightInput" min="1" max="10000" step="1" inputmode="numeric" placeholder="Height">
               <span class="dimension-unit">px</span>
             </div>
           </div>
         </div>
 
+        <!-- Shown only when the new shape differs from the photo -->
+        <div id="fit-mode" class="fit-mode" style="display:none;">
+          <p class="fit-mode-title" data-i18n="tool_pages.image_resize.fit_title">The new shape is different from your photo. How should it fit?</p>
+          <div class="fit-options" role="radiogroup" aria-label="Fit mode" data-i18n-aria="tool_pages.image_resize.fit_aria">
+            <button type="button" class="fit-option active" data-mode="cover" role="radio" aria-checked="true">
+              <span class="fit-icon" aria-hidden="true">✂️</span>
+              <span class="fit-name" data-i18n="tool_pages.image_resize.fit_cover">Crop to fill</span>
+              <span class="fit-tip" data-i18n="tool_pages.image_resize.fit_cover_tip">Fills the frame, trims the edges</span>
+            </button>
+            <button type="button" class="fit-option" data-mode="contain" role="radio" aria-checked="false">
+              <span class="fit-icon" aria-hidden="true">🖼️</span>
+              <span class="fit-name" data-i18n="tool_pages.image_resize.fit_contain">Fit inside</span>
+              <span class="fit-tip" data-i18n="tool_pages.image_resize.fit_contain_tip">Whole photo, adds borders</span>
+            </button>
+            <button type="button" class="fit-option" data-mode="stretch" role="radio" aria-checked="false">
+              <span class="fit-icon" aria-hidden="true">↔️</span>
+              <span class="fit-name" data-i18n="tool_pages.image_resize.fit_stretch">Stretch</span>
+              <span class="fit-tip" data-i18n="tool_pages.image_resize.fit_stretch_tip">Fills the frame, may distort</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="size-note" class="info-note warn" role="alert" style="display:none;"></div>
+
         <!-- Preset sizes -->
         <div class="preset-sizes">
-          <h4>Common Sizes</h4>
-          <div class="preset-grid" role="group" aria-label="Preset sizes">
-            <div class="preset-item" role="button" tabindex="0" aria-label="Instagram 1080 by 1080" data-width="1080" data-height="1080"><span class="preset-name">Instagram</span><span class="preset-dimensions">1080×1080</span></div>
-            <div class="preset-item" role="button" tabindex="0" aria-label="Facebook 1200 by 630" data-width="1200" data-height="630"><span class="preset-name">Facebook</span><span class="preset-dimensions">1200×630</span></div>
-            <div class="preset-item" role="button" tabindex="0" aria-label="HD Video 1280 by 720" data-width="1280" data-height="720"><span class="preset-name">HD Video</span><span class="preset-dimensions">1280×720</span></div>
-            <div class="preset-item" role="button" tabindex="0" aria-label="Full HD 1920 by 1080" data-width="1920" data-height="1080"><span class="preset-name">Full HD</span><span class="preset-dimensions">1920×1080</span></div>
-            <div class="preset-item" role="button" tabindex="0" aria-label="Thumbnail 150 by 150" data-width="150" data-height="150"><span class="preset-name">Thumbnail</span><span class="preset-dimensions">150×150</span></div>
-            <div class="preset-item" role="button" tabindex="0" aria-label="Web Standard 800 by 600" data-width="800" data-height="600"><span class="preset-name">Web Standard</span><span class="preset-dimensions">800×600</span></div>
+          <h4 data-i18n="tool_pages.image_resize.presets">Common Sizes</h4>
+          <div class="preset-grid" role="group" aria-label="Preset sizes" data-i18n-aria="tool_pages.image_resize.presets_aria">
+            <div class="preset-item" role="button" tabindex="0" data-width="1080" data-height="1080"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_ig_square">Instagram Square</span><span class="preset-dimensions">1080×1080</span></div>
+            <div class="preset-item" role="button" tabindex="0" data-width="1080" data-height="1350"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_ig_portrait">Instagram Portrait</span><span class="preset-dimensions">1080×1350</span></div>
+            <div class="preset-item" role="button" tabindex="0" data-width="1080" data-height="1920"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_story">Story / Status</span><span class="preset-dimensions">1080×1920</span></div>
+            <div class="preset-item" role="button" tabindex="0" data-width="1200" data-height="630"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_facebook">Facebook Post</span><span class="preset-dimensions">1200×630</span></div>
+            <div class="preset-item" role="button" tabindex="0" data-width="1280" data-height="720"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_hd">HD Video</span><span class="preset-dimensions">1280×720</span></div>
+            <div class="preset-item" role="button" tabindex="0" data-width="1920" data-height="1080"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_full_hd">Full HD</span><span class="preset-dimensions">1920×1080</span></div>
+            <div class="preset-item" role="button" tabindex="0" data-width="800" data-height="600"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_web">Web Standard</span><span class="preset-dimensions">800×600</span></div>
+            <div class="preset-item" role="button" tabindex="0" data-width="150" data-height="150"><span class="preset-name" data-i18n="tool_pages.image_resize.preset_thumb">Thumbnail</span><span class="preset-dimensions">150×150</span></div>
           </div>
         </div>
 
         <!-- Quality control — shown only for lossy output, disabled note for PNG -->
         <div class="quality-control" id="quality-control">
-          <h4>Output Quality: <span id="quality-value">90%</span></h4>
-          <div class="quality-slider-container">
-            <input type="range" id="quality-slider" class="quality-slider" min="10" max="100" value="90" aria-label="Output quality">
+          <div id="quality-box">
+            <h4><span data-i18n="tool_pages.image_resize.quality">Output Quality:</span> <span id="quality-value">90%</span></h4>
+            <div class="quality-slider-container">
+              <input type="range" id="quality-slider" class="quality-slider" min="10" max="100" value="90" aria-label="Output quality" data-i18n-aria="tool_pages.image_resize.quality_aria">
+            </div>
+            <p class="quality-note" data-i18n="tool_pages.image_resize.quality_hint">Higher quality = larger file size. Lower quality = smaller file size.</p>
           </div>
-          <p class="quality-note">Higher quality = larger file size. Lower quality = smaller file size.</p>
           <!-- Shown when PNG is loaded -->
           <div id="png-lossless-note" class="info-note info" style="display:none;">
-            ℹ️ PNG uses lossless compression — the quality slider has no effect. For smaller PNG output, convert to JPEG or WebP using our Image Converter.
+            <span aria-hidden="true">ℹ️</span><span data-i18n="tool_pages.image_resize.png_note">PNG keeps every detail (lossless), so there is no quality setting. For a smaller file, convert to JPG or WebP with our Image Converter.</span>
+          </div>
+          <div id="webp-note" class="info-note info" style="display:none;">
+            <span aria-hidden="true">ℹ️</span><span data-i18n="tool_pages.image_resize.webp_note">This browser can't create WebP files, so your image will be saved as PNG instead.</span>
           </div>
           <!-- Shown when target dimensions exceed the original (upscaling) -->
           <div id="upscale-note" class="info-note warn" style="display:none;">
-            ⚠️ You're enlarging beyond the original size. New pixels are interpolated, so the result may look soft. For best quality, keep dimensions at or below the original.
+            <span aria-hidden="true">⚠️</span><span data-i18n="tool_pages.image_resize.upscale_note">You're making the image bigger than the original. New pixels have to be filled in, so it may look a little soft. For the sharpest result, stay at or below the original size.</span>
           </div>
         </div>
 
         <div class="action-buttons">
-          <button id="resizeBtn" class="btn btn-primary">📐 Resize Image</button>
+          <button id="resizeBtn" class="btn btn-primary" data-i18n="tool_pages.image_resize.btn_resize">📐 Resize Image</button>
         </div>
       </div>
 
       <!-- Preview area -->
       <div id="preview-area" class="preview-area" style="display:none;">
         <div class="preview-box">
-          <h4><span aria-hidden="true">📤</span> Original</h4>
-          <img id="original-preview" class="preview-image" alt="Original image">
+          <h4><span aria-hidden="true">📤</span> <span data-i18n="tool_pages.image_resize.original">Original</span></h4>
+          <img id="original-preview" class="preview-image" alt="Original image" data-i18n-alt="tool_pages.image_resize.alt_original">
           <div class="preview-info">
             <div id="original-dimensions">0 × 0 px</div>
             <div id="original-size">0 KB</div>
           </div>
         </div>
         <div class="preview-box">
-          <h4><span aria-hidden="true">📥</span> Resized</h4>
-          <img id="resized-preview" class="preview-image" alt="Resized image">
+          <h4><span aria-hidden="true">📥</span> <span data-i18n="tool_pages.image_resize.resized">Resized</span></h4>
+          <img id="resized-preview" class="preview-image" alt="Resized image" data-i18n-alt="tool_pages.image_resize.alt_resized">
           <div class="preview-info">
             <div id="resized-dimensions">—</div>
             <div id="resized-size">—</div>
@@ -742,7 +900,7 @@
       </div>
 
       <!-- Status -->
-      <div id="status-area" class="status-area">
+      <div id="status-area" class="status-area" role="status" aria-live="polite">
         <p id="status-text">Resizing image<span class="loading-dots"><span></span><span></span><span></span></span></p>
       </div>
 
@@ -751,82 +909,83 @@
         <div class="results-header">
           <div class="success-icon">✓</div>
           <div>
-            <h3 style="margin:0; color:#22c55e; font-size:1.5rem;">Resize Complete!</h3>
+            <h3 style="margin:0; color:#22c55e; font-size:1.5rem;" data-i18n="tool_pages.image_resize.complete">Resize Complete!</h3>
             <p style="margin:0.25rem 0 0 0; color:var(--gray-600); font-size:0.95rem;" id="result-filename"></p>
           </div>
         </div>
         <div class="resize-stats" id="resize-stats"></div>
         <div class="action-buttons">
-          <a href="#" id="downloadBtn" class="btn btn-success" style="display:none;">⬇️ Download Resized Image</a>
-          <button class="btn btn-secondary" onclick="resetTool()">🔄 Resize Another</button>
+          <a href="#" id="downloadBtn" class="btn btn-success" style="display:none;" data-i18n="tool_pages.image_resize.btn_download">⬇️ Download Resized Image</a>
+          <button class="btn btn-secondary" id="resetBtn" data-i18n="tool_pages.image_resize.btn_another">🔄 Resize Another</button>
         </div>
       </div>
 
       <!-- Donate -->
       <div id="donate-reminder" class="donate-reminder">
-        <p>💖 Saved you some time? Consider buying me a coffee to keep this tool free!</p>
-        <a href="../donate.html" class="donate-link">☕ Support Kimosabe Tools</a>
+        <p data-i18n="tool_pages.image_resize.donate_text">💖 Saved you some time? Consider buying me a coffee to keep this tool free!</p>
+        <a href="../donate.html" class="donate-link" data-i18n="tool_pages.image_resize.donate_link">☕ Support Kimosabe Tools</a>
       </div>
     </section>
 
     <!-- Features -->
     <section class="tool-description">
-      <h2 style="text-align:center; margin-bottom:var(--space-lg); color:var(--dark); font-size:2rem;">
+      <h2 style="text-align:center; margin-bottom:var(--space-lg); color:var(--dark); font-size:2rem;" data-i18n="tool_pages.image_resize.desc_title">
         Fast &amp; Accurate Image Resizing
       </h2>
-      <p style="text-align:center; max-width:700px; margin:0 auto var(--space-xl); color:var(--gray-600); font-size:1.1rem;">
-        Whether you need to fit a social media requirement or reduce dimensions for a website, our tool uses high-quality smoothing built directly into your browser for sharp, accurate results.
+      <p style="text-align:center; max-width:700px; margin:0 auto var(--space-xl); color:var(--gray-600); font-size:1.1rem;" data-i18n="tool_pages.image_resize.desc_body">
+        Whether you need to fit a social media requirement or reduce dimensions for a website, our tool resizes in smooth steps right inside your browser for sharp, accurate results.
       </p>
       <div class="feature-grid">
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">🔒</span> 100% Private</strong>
-          <p>Your photos stay on your device throughout the process. No uploads to our servers means maximum privacy.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">🔒</span> <span data-i18n="tool_pages.image_resize.feat1_title">100% Private</span></strong>
+          <p data-i18n="tool_pages.image_resize.feat1_body">Your photos stay on your device throughout the process. No uploads to our servers means maximum privacy.</p>
         </div>
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">📐</span> Precise Control</strong>
-          <p>Set exact pixel dimensions or use presets for Instagram, Facebook, HD video, and more.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">📐</span> <span data-i18n="tool_pages.image_resize.feat2_title">Precise Control</span></strong>
+          <p data-i18n="tool_pages.image_resize.feat2_body">Set exact pixel sizes, or use presets for Instagram, WhatsApp Status, Facebook, HD video and more — with crop or fit when the shape changes.</p>
         </div>
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">🔗</span> Aspect Ratio Lock</strong>
-          <p>Toggle the aspect ratio lock to maintain proportions automatically, or unlock for freeform resizing.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">🔗</span> <span data-i18n="tool_pages.image_resize.feat3_title">Aspect Ratio Lock</span></strong>
+          <p data-i18n="tool_pages.image_resize.feat3_body">Toggle the aspect ratio lock to maintain proportions automatically, or unlock for freeform resizing.</p>
         </div>
         <div class="feature-item">
-          <strong><span style="font-size:1.3rem;">🆓</span> Free Forever</strong>
-          <p>No watermarks, a generous 100MB upload limit, and no registration needed. Completely free to use.</p>
+          <strong><span style="font-size:1.3rem;" aria-hidden="true">🆓</span> <span data-i18n="tool_pages.image_resize.feat4_title">Free Forever</span></strong>
+          <p data-i18n="tool_pages.image_resize.feat4_body">No watermarks, a generous 100MB upload limit, and no registration needed. Completely free to use.</p>
         </div>
       </div>
     </section>
 
     <!-- FAQ -->
-    <section class="faq-section">      <h2 style="font-size:1.6rem;font-weight:700;margin-bottom:1.5rem;color:var(--dark);text-align:center;">Frequently Asked Questions</h2>
+    <section class="faq-section">
+      <h2 data-i18n="tool_pages.image_resize.faq_title" style="font-size:1.6rem;font-weight:700;margin-bottom:1.5rem;color:var(--dark);text-align:center;">Frequently Asked Questions</h2>
       <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
-        <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Can I resize an image without losing quality?</h3>
-        <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Reducing an image generally preserves quality well. Enlarging always involves some quality loss since new pixels must be interpolated. Our tool uses the browser's high-quality smoothing algorithm for the sharpest results in both cases.</p>
+        <h3 data-i18n="tool_pages.image_resize.faq1_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Can I resize an image without losing quality?</h3>
+        <p data-i18n="tool_pages.image_resize.faq1_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Making an image smaller keeps it sharp: the tool shrinks it in several smooth steps instead of one big jump, which avoids jagged edges. Making an image bigger always softens it a little, because new pixels have to be filled in.</p>
       </div>
       <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
-        <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Will resizing change the file format?</h3>
-        <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">No. JPG images are saved as JPG, PNG as PNG, and WebP as WebP. If you also want to change format, use our Image Converter tool after resizing.</p>
+        <h3 data-i18n="tool_pages.image_resize.faq2_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Will resizing change the file format?</h3>
+        <p data-i18n="tool_pages.image_resize.faq2_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">No. JPG images are saved as JPG, PNG as PNG, and WebP as WebP. The only exception is older browsers that cannot create WebP files; there the image is saved as PNG and the tool tells you. To change format on purpose, use our Image Converter after resizing.</p>
       </div>
       <div style="border-bottom:1px solid var(--gray-200);padding:1.25rem 0;">
-        <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">How do I resize an image for Instagram?</h3>
-        <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Upload your image, then click the Instagram preset (1080×1080). The dimensions fill in automatically. Click Resize and download. For Stories (1080×1920) enter the dimensions manually.</p>
+        <h3 data-i18n="tool_pages.image_resize.faq3_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">How do I resize an image for Instagram or WhatsApp Status?</h3>
+        <p data-i18n="tool_pages.image_resize.faq3_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Upload your photo and tap a preset: Instagram Square (1080×1080), Instagram Portrait (1080×1350) or Story / Status (1080×1920). If your photo is a different shape, choose Crop to fill to fill the frame, or Fit inside to keep the whole photo with borders. Then tap Resize and download.</p>
       </div>
       <div style="padding:1.25rem 0;">
-        <h3 style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Is there a maximum size I can resize to?</h3>
-        <p style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Upload limit is 100MB. Output dimensions are capped at 10,000 × 10,000 pixels to protect your browser from running out of memory on very large canvases.</p>
+        <h3 data-i18n="tool_pages.image_resize.faq4_q" style="font-size:1rem;font-weight:600;color:var(--dark);margin-bottom:0.5rem;">Is there a maximum size I can resize to?</h3>
+        <p data-i18n="tool_pages.image_resize.faq4_a" style="color:var(--gray-600);font-size:0.95rem;line-height:1.6;">Uploads can be up to 100MB, and the output up to 10,000 pixels per side. Phones have less memory than computers, so on a phone the output is limited to about 16 megapixels (for example 4,000 × 4,000). For bigger sizes, use a computer.</p>
       </div>
     </section>
 
     <!-- More tools -->
     <nav class="more-tools">
-      <h3>Explore More Tools</h3>
+      <h3 data-i18n="tool_pages.image_resize.more_tools">Explore More Tools</h3>
       <div class="tools-grid">
-        <a href="image-compressor" class="tool-card"><div class="card-icon">📁</div><span>Compress Image</span></a>
-        <a href="image-converter"  class="tool-card"><div class="card-icon">🔄</div><span>Convert Image</span></a>
-        <a href="image-to-pdf"     class="tool-card"><div class="card-icon">📄</div><span>Image to PDF</span></a>
-        <a href="compress-pdf"     class="tool-card"><div class="card-icon">📉</div><span>Compress PDF</span></a>
-        <a href="merge-pdf"        class="tool-card"><div class="card-icon">🔗</div><span>Merge PDF</span></a>
-        <a href="edit-pdf"         class="tool-card"><div class="card-icon">✏️</div><span>Edit PDF</span></a>
+        <a href="image-compressor" class="tool-card"><div class="card-icon">📁</div><span data-i18n="tool_pages.image_resize.more_compress">Compress Image</span></a>
+        <a href="image-converter"  class="tool-card"><div class="card-icon">🔄</div><span data-i18n="tool_pages.image_resize.more_convert">Convert Image</span></a>
+        <a href="image-to-pdf"     class="tool-card"><div class="card-icon">📄</div><span data-i18n="tool_pages.image_resize.more_img2pdf">Image to PDF</span></a>
+        <a href="compress-pdf"     class="tool-card"><div class="card-icon">📉</div><span data-i18n="tool_pages.image_resize.more_compress_pdf">Compress PDF</span></a>
+        <a href="merge-pdf"        class="tool-card"><div class="card-icon">🔗</div><span data-i18n="tool_pages.image_resize.more_merge_pdf">Merge PDF</span></a>
+        <a href="edit-pdf"         class="tool-card"><div class="card-icon">✏️</div><span data-i18n="tool_pages.image_resize.more_edit_pdf">Edit PDF</span></a>
       </div>
     </nav>
 
@@ -836,7 +995,7 @@
     <div class="footer-content">
       <div class="footer-logo">
         <div class="footer-logo-img">
-          <img src="https://kimosabetools.com/favicon-32x32.png" alt="Kimosabe Tools Logo" width="60" height="60">
+          <img src="https://kimosabetools.com/apple-touch-icon.png" alt="Kimosabe Tools Logo" width="60" height="60">
         </div>
         <div class="footer-logo-text">Kimosabe Tools</div>
       </div>
@@ -844,13 +1003,14 @@
         <p style="color:var(--gray-300); max-width:500px; margin:0 auto 1.5rem;" data-i18n="footer.tagline">
           Join thousands of users who trust their privacy to Kimosabe Tools
         </p>
-        <a href="../index.html#tools" class="support-btn" style="display:inline-block;" data-i18n="footer.start">🚀 Explore All Tools</a>
+        <a href="/#tools" class="support-btn" style="display:inline-block;" data-i18n="footer.start">🚀 Explore All Tools</a>
       </div>
       <nav class="footer-links">
         <a href="../about.html" data-i18n="nav.about">About</a>
         <a href="../contact.html" data-i18n="nav.contact">Contact</a>
         <a href="../privacy.html" data-i18n="nav.privacy">Privacy</a>
         <a href="../terms.html" data-i18n="nav.terms">Terms</a>
+        <button type="button" class="cookie-settings-link" id="cookie-settings" data-i18n="consent.settings">Cookie settings</button>
         <a href="../donate.html" style="color:#ffd166;" data-i18n="footer.support_us">Support Us</a>
       </nav>
       <p class="copyright">
@@ -860,52 +1020,226 @@
     </div>
   </footer>
 
-  <button class="back-to-top" aria-label="Back to top">↑</button>
+  <!-- Cookie consent banner (shown only when needed, see head script) -->
+  <div class="consent-banner" id="consent-banner" role="dialog" aria-live="polite" aria-labelledby="consent-text">
+    <p id="consent-text">
+      <span data-i18n="consent.text">We use Google Analytics cookies to count visits and see which tools are popular. Your images are never uploaded, stored or tracked.</span>
+      <a href="../privacy.html" data-i18n="consent.more">Privacy policy</a>
+    </p>
+    <div class="consent-actions">
+      <button type="button" class="consent-reject" id="consent-reject" data-i18n="consent.reject">Reject</button>
+      <button type="button" class="consent-accept" id="consent-accept" data-i18n="consent.accept">Accept</button>
+    </div>
+  </div>
+
+  <button class="back-to-top" aria-label="Back to top" data-i18n-aria="tool_pages.image_resize.back_to_top">↑</button>
+
+  <!-- Built-in translations for this page (fr, es, pt, sw, ar). Add a language by adding a block here. -->
+  <script type="application/json" id="page-i18n">{"fr":{"tool_pages":{"image_resize":{"badge_pixel":"📐 Au pixel près","drop_limit":"JPG, PNG, WebP • Taille maximale : 100 Mo","settings":"Réglages de redimensionnement","width":"Largeur","aspect":"Proportions","height":"Hauteur","fit_title":"La nouvelle forme est différente de votre photo. Comment l'ajuster ?","fit_cover":"Recadrer","fit_cover_tip":"Remplit le cadre, rogne les bords","fit_contain":"Ajuster","fit_contain_tip":"Photo entière, avec des bordures","fit_stretch":"Étirer","fit_stretch_tip":"Remplit le cadre, peut déformer","presets":"Tailles courantes","preset_ig_square":"Instagram carré","preset_ig_portrait":"Instagram portrait","preset_story":"Story / Statut","preset_facebook":"Publication Facebook","preset_hd":"Vidéo HD","preset_full_hd":"Full HD","preset_web":"Web standard","preset_thumb":"Miniature","quality":"Qualité de sortie :","quality_hint":"Qualité plus élevée = fichier plus lourd. Qualité plus basse = fichier plus léger.","png_note":"Le PNG conserve chaque détail (sans perte), il n'y a donc pas de réglage de qualité. Pour un fichier plus léger, convertissez en JPG ou WebP avec notre convertisseur d'images.","webp_note":"Ce navigateur ne peut pas créer de fichiers WebP : votre image sera enregistrée en PNG.","upscale_note":"Vous agrandissez l'image au-delà de sa taille d'origine. De nouveaux pixels doivent être créés, elle peut donc paraître un peu floue. Pour un résultat net, restez à la taille d'origine ou en dessous.","btn_resize":"📐 Redimensionner","original":"Original","resized":"Redimensionnée","complete":"Redimensionnement terminé !","btn_download":"⬇️ Télécharger l'image redimensionnée","btn_another":"🔄 Redimensionner une autre image","desc_title":"Redimensionnement rapide et précis","desc_body":"Que vous deviez respecter un format de réseau social ou réduire les dimensions pour un site web, notre outil redimensionne par étapes douces directement dans votre navigateur pour un résultat net et précis.","feat1_title":"100 % privé","feat1_body":"Vos photos restent sur votre appareil du début à la fin. Aucun envoi sur nos serveurs : confidentialité maximale.","feat2_title":"Contrôle précis","feat2_body":"Choisissez une taille exacte en pixels, ou utilisez les préréglages pour Instagram, le statut WhatsApp, Facebook, la vidéo HD et plus — avec recadrage ou ajustement quand la forme change.","feat3_title":"Verrouillage des proportions","feat3_body":"Activez le verrouillage pour garder les proportions automatiquement, ou désactivez-le pour un redimensionnement libre.","feat4_title":"Gratuit pour toujours","feat4_body":"Pas de filigrane, une limite généreuse de 100 Mo et aucune inscription. Entièrement gratuit.","faq1_q":"Puis-je redimensionner une image sans perdre en qualité ?","faq1_a":"Réduire une image la garde nette : l'outil la réduit en plusieurs étapes douces plutôt qu'en un seul saut, ce qui évite les bords crénelés. Agrandir une image l'adoucit toujours un peu, car de nouveaux pixels doivent être créés.","faq2_q":"Le redimensionnement change-t-il le format du fichier ?","faq2_a":"Non. Les JPG restent en JPG, les PNG en PNG et les WebP en WebP. Seule exception : les anciens navigateurs qui ne savent pas créer de WebP ; l'image est alors enregistrée en PNG et l'outil vous le signale. Pour changer de format volontairement, utilisez notre convertisseur d'images après le redimensionnement.","faq3_q":"Comment redimensionner une image pour Instagram ou le statut WhatsApp ?","faq3_a":"Importez votre photo et choisissez un préréglage : Instagram carré (1080×1080), Instagram portrait (1080×1350) ou Story / Statut (1080×1920). Si votre photo a une autre forme, choisissez Recadrer pour remplir le cadre, ou Ajuster pour garder la photo entière avec des bordures. Puis appuyez sur Redimensionner et téléchargez.","faq4_q":"Y a-t-il une taille maximale ?","faq4_a":"Les fichiers peuvent faire jusqu'à 100 Mo, et le résultat jusqu'à 10 000 pixels de côté. Les téléphones ont moins de mémoire que les ordinateurs : sur téléphone, le résultat est limité à environ 16 mégapixels (par exemple 4 000 × 4 000). Pour des tailles plus grandes, utilisez un ordinateur.","more_convert":"Convertir une image","drop_aria":"Importer une image à redimensionner — cliquez, appuyez sur Entrée ou glissez-déposez","fit_aria":"Mode d'ajustement","presets_aria":"Tailles prédéfinies","alt_resized":"Image redimensionnée","btn_resizing":"⏳ Redimensionnement…","aspect_on":"Proportions verrouillées — cliquez pour déverrouiller","aspect_off":"Proportions déverrouillées — cliquez pour verrouiller","err_too_big_phone":"Cette taille est trop grande pour un téléphone (limite : environ {mp} mégapixels et {max} px par côté). Choisissez une taille plus petite ou utilisez un ordinateur.","err_too_big":"Cette taille est trop grande (limite : {mp} mégapixels et {max} px par côté). Choisissez une taille plus petite.","err_dims":"Veuillez saisir une largeur et une hauteur en pixels entiers (1 ou plus).","status_resizing":"Redimensionnement de l'image","resizing_short":"Redimensionnement…","err_canvas":"Votre navigateur n'a pas pu lancer le redimensionnement. Veuillez essayer un autre navigateur.","err_memory":"Votre navigateur manque de mémoire pour cette taille. Essayez une taille plus petite, ou utilisez un ordinateur.","same_size":"Même taille","stat_original":"Taille d'origine","stat_new":"Nouvelle taille","same_shape":"Même forme","badge_private":"🔒 Aucun envoi","badge_free":"🆓 Entièrement gratuit","drop_click":"Cliquez pour importer","drop_drag":"ou glissez votre image ici","donate_text":"💖 Vous avez gagné du temps ? Offrez-moi un café pour que cet outil reste gratuit !","donate_link":"☕ Soutenir Kimosabe Tools","faq_title":"Questions fréquentes","more_tools":"Découvrir d'autres outils","more_compress":"Compresser une image","more_img2pdf":"Image en PDF","more_compress_pdf":"Compresser un PDF","more_merge_pdf":"Fusionner des PDF","more_edit_pdf":"Modifier un PDF","quality_aria":"Qualité de sortie","alt_original":"Image d'origine","back_to_top":"Retour en haut","err_heic":"Les photos HEIC d'iPhone ne sont pas encore prises en charge. Sur votre iPhone, allez dans Réglages → Appareil photo → Formats → « Le plus compatible », ou partagez d'abord la photo en JPG.","err_type":"Veuillez importer une image JPG, PNG ou WebP.","err_size":"Le fichier fait {size}. La taille maximale autorisée est de 100 Mo.","err_read":"Impossible de lire cette image — le fichier est peut-être endommagé. Veuillez essayer un autre fichier.","err_no_image":"Veuillez d'abord importer une image.","smaller":"Plus léger","larger":"Plus lourd","stat_size":"Taille du fichier"}},"consent":{"settings":"Paramètres des cookies","text":"Nous utilisons les cookies de Google Analytics pour compter les visites et voir quels outils sont populaires. Vos images ne sont jamais envoyées, stockées ni suivies.","more":"Politique de confidentialité","reject":"Refuser","accept":"Accepter"}},"es":{"tool_pages":{"image_resize":{"badge_pixel":"📐 Al píxel exacto","drop_limit":"JPG, PNG, WebP • Tamaño máximo: 100 MB","settings":"Ajustes de tamaño","width":"Ancho","aspect":"Proporción","height":"Alto","fit_title":"La nueva forma es distinta de tu foto. ¿Cómo quieres ajustarla?","fit_cover":"Recortar","fit_cover_tip":"Llena el marco, recorta los bordes","fit_contain":"Encajar","fit_contain_tip":"Foto completa, con bordes","fit_stretch":"Estirar","fit_stretch_tip":"Llena el marco, puede deformar","presets":"Tamaños comunes","preset_ig_square":"Instagram cuadrado","preset_ig_portrait":"Instagram vertical","preset_story":"Historia / Estado","preset_facebook":"Publicación de Facebook","preset_hd":"Vídeo HD","preset_full_hd":"Full HD","preset_web":"Web estándar","preset_thumb":"Miniatura","quality":"Calidad de salida:","quality_hint":"Más calidad = archivo más grande. Menos calidad = archivo más pequeño.","png_note":"PNG conserva cada detalle (sin pérdida), así que no tiene ajuste de calidad. Para un archivo más pequeño, conviértelo a JPG o WebP con nuestro Conversor de imágenes.","webp_note":"Este navegador no puede crear archivos WebP, así que tu imagen se guardará como PNG.","upscale_note":"Estás haciendo la imagen más grande que el original. Hay que crear píxeles nuevos, así que puede verse algo borrosa. Para el resultado más nítido, quédate en el tamaño original o por debajo.","btn_resize":"📐 Cambiar tamaño","original":"Original","resized":"Redimensionada","complete":"¡Tamaño cambiado!","btn_download":"⬇️ Descargar imagen redimensionada","btn_another":"🔄 Redimensionar otra","desc_title":"Cambio de tamaño rápido y preciso","desc_body":"Tanto si necesitas cumplir el formato de una red social como reducir el tamaño para una web, nuestra herramienta redimensiona en pasos suaves dentro de tu navegador para un resultado nítido y preciso.","feat1_title":"100 % privado","feat1_body":"Tus fotos se quedan en tu dispositivo durante todo el proceso. Sin subidas a nuestros servidores: máxima privacidad.","feat2_title":"Control preciso","feat2_body":"Elige el tamaño exacto en píxeles o usa los ajustes para Instagram, Estados de WhatsApp, Facebook, vídeo HD y más, con recorte o encaje cuando cambia la forma.","feat3_title":"Bloqueo de proporción","feat3_body":"Activa el bloqueo para mantener las proporciones automáticamente, o desactívalo para cambiar el tamaño libremente.","feat4_title":"Gratis para siempre","feat4_body":"Sin marcas de agua, un límite generoso de 100 MB y sin registro. Totalmente gratis.","faq1_q":"¿Puedo cambiar el tamaño de una imagen sin perder calidad?","faq1_a":"Al reducir una imagen se mantiene nítida: la herramienta la reduce en varios pasos suaves en lugar de un solo salto, lo que evita bordes dentados. Al agrandarla siempre se suaviza un poco, porque hay que crear píxeles nuevos.","faq2_q":"¿Cambiar el tamaño cambia el formato del archivo?","faq2_a":"No. Las imágenes JPG se guardan como JPG, las PNG como PNG y las WebP como WebP. La única excepción son los navegadores antiguos que no pueden crear WebP; ahí la imagen se guarda como PNG y la herramienta te avisa. Para cambiar de formato a propósito, usa nuestro Conversor de imágenes después.","faq3_q":"¿Cómo ajusto una imagen para Instagram o el Estado de WhatsApp?","faq3_a":"Sube tu foto y toca un ajuste: Instagram cuadrado (1080×1080), Instagram vertical (1080×1350) o Historia / Estado (1080×1920). Si tu foto tiene otra forma, elige Recortar para llenar el marco, o Encajar para mantener la foto completa con bordes. Luego toca Cambiar tamaño y descarga.","faq4_q":"¿Hay un tamaño máximo?","faq4_a":"Puedes subir archivos de hasta 100 MB, y el resultado puede tener hasta 10.000 píxeles por lado. Los teléfonos tienen menos memoria que los ordenadores, así que en un teléfono el resultado se limita a unos 16 megapíxeles (por ejemplo 4.000 × 4.000). Para tamaños mayores, usa un ordenador.","more_convert":"Convertir imagen","drop_aria":"Sube una imagen para cambiar su tamaño: haz clic, pulsa Intro o arrástrala","fit_aria":"Modo de ajuste","presets_aria":"Tamaños predefinidos","alt_resized":"Imagen redimensionada","btn_resizing":"⏳ Redimensionando…","aspect_on":"Proporción bloqueada: haz clic para desbloquear","aspect_off":"Proporción desbloqueada: haz clic para bloquear","err_too_big_phone":"Ese tamaño es demasiado grande para un teléfono (límite: unos {mp} megapíxeles y {max} px por lado). Elige un tamaño menor o usa un ordenador.","err_too_big":"Ese tamaño es demasiado grande (límite: {mp} megapíxeles y {max} px por lado). Elige un tamaño menor.","err_dims":"Escribe un ancho y un alto en píxeles enteros (1 o más).","status_resizing":"Cambiando el tamaño","resizing_short":"Redimensionando…","err_canvas":"Tu navegador no pudo iniciar el cambio de tamaño. Prueba con otro navegador.","err_memory":"Tu navegador se quedó sin memoria para este tamaño. Prueba un tamaño menor o usa un ordenador.","same_size":"Mismo tamaño","stat_original":"Tamaño original","stat_new":"Nuevo tamaño","same_shape":"Misma forma","badge_private":"🔒 Sin subidas","badge_free":"🆓 Totalmente gratis","drop_click":"Haz clic para subir","drop_drag":"o arrastra tu imagen aquí","donate_text":"💖 ¿Te ahorró tiempo? ¡Invítame a un café para que esta herramienta siga siendo gratis!","donate_link":"☕ Apoyar a Kimosabe Tools","faq_title":"Preguntas frecuentes","more_tools":"Descubre más herramientas","more_compress":"Comprimir imagen","more_img2pdf":"Imagen a PDF","more_compress_pdf":"Comprimir PDF","more_merge_pdf":"Unir PDF","more_edit_pdf":"Editar PDF","quality_aria":"Calidad de salida","alt_original":"Imagen original","back_to_top":"Volver arriba","err_heic":"Las fotos HEIC de iPhone aún no son compatibles. En tu iPhone, ve a Ajustes → Cámara → Formatos → «Más compatible», o comparte la foto como JPG primero.","err_type":"Sube una imagen JPG, PNG o WebP.","err_size":"El archivo pesa {size}. El tamaño máximo permitido es 100 MB.","err_read":"No se pudo leer esta imagen; puede que el archivo esté dañado. Prueba con otro archivo.","err_no_image":"Primero sube una imagen.","smaller":"Más pequeño","larger":"Más grande","stat_size":"Tamaño del archivo"}},"consent":{"settings":"Configuración de cookies","text":"Usamos cookies de Google Analytics para contar visitas y ver qué herramientas son populares. Tus imágenes nunca se suben, guardan ni rastrean.","more":"Política de privacidad","reject":"Rechazar","accept":"Aceptar"}},"pt":{"tool_pages":{"image_resize":{"badge_pixel":"📐 Pixel perfeito","drop_limit":"JPG, PNG, WebP • Tamanho máximo: 100 MB","settings":"Configurações de redimensionamento","width":"Largura","aspect":"Proporção","height":"Altura","fit_title":"O novo formato é diferente da sua foto. Como ela deve se ajustar?","fit_cover":"Cortar para preencher","fit_cover_tip":"Preenche o quadro, corta as bordas","fit_contain":"Encaixar","fit_contain_tip":"Foto inteira, com bordas","fit_stretch":"Esticar","fit_stretch_tip":"Preenche o quadro, pode distorcer","presets":"Tamanhos comuns","preset_ig_square":"Instagram quadrado","preset_ig_portrait":"Instagram retrato","preset_story":"Story / Status","preset_facebook":"Post do Facebook","preset_hd":"Vídeo HD","preset_full_hd":"Full HD","preset_web":"Web padrão","preset_thumb":"Miniatura","quality":"Qualidade de saída:","quality_hint":"Mais qualidade = arquivo maior. Menos qualidade = arquivo menor.","png_note":"O PNG preserva todos os detalhes (sem perdas), por isso não há ajuste de qualidade. Para um arquivo menor, converta para JPG ou WebP com nosso Conversor de imagens.","webp_note":"Este navegador não consegue criar arquivos WebP, então sua imagem será salva como PNG.","upscale_note":"Você está deixando a imagem maior que a original. Novos pixels precisam ser criados, então ela pode ficar um pouco suave. Para o resultado mais nítido, fique no tamanho original ou abaixo.","btn_resize":"📐 Redimensionar","original":"Original","resized":"Redimensionada","complete":"Redimensionamento concluído!","btn_download":"⬇️ Baixar imagem redimensionada","btn_another":"🔄 Redimensionar outra","desc_title":"Redimensionamento rápido e preciso","desc_body":"Seja para atender ao formato de uma rede social ou reduzir o tamanho para um site, nossa ferramenta redimensiona em etapas suaves dentro do seu navegador, com resultado nítido e preciso.","feat1_title":"100% privado","feat1_body":"Suas fotos ficam no seu dispositivo durante todo o processo. Nenhum envio aos nossos servidores: privacidade máxima.","feat2_title":"Controle preciso","feat2_body":"Defina o tamanho exato em pixels ou use as predefinições para Instagram, Status do WhatsApp, Facebook, vídeo HD e mais — com corte ou encaixe quando o formato muda.","feat3_title":"Bloqueio de proporção","feat3_body":"Ative o bloqueio para manter as proporções automaticamente, ou desative para redimensionar livremente.","feat4_title":"Grátis para sempre","feat4_body":"Sem marca d'água, limite generoso de 100 MB e sem cadastro. Totalmente grátis.","faq1_q":"Posso redimensionar uma imagem sem perder qualidade?","faq1_a":"Diminuir uma imagem a mantém nítida: a ferramenta reduz em várias etapas suaves em vez de um único salto, o que evita bordas serrilhadas. Aumentar uma imagem sempre a deixa um pouco mais suave, porque novos pixels precisam ser criados.","faq2_q":"Redimensionar muda o formato do arquivo?","faq2_a":"Não. Imagens JPG são salvas como JPG, PNG como PNG e WebP como WebP. A única exceção são navegadores antigos que não criam WebP; nesse caso a imagem é salva como PNG e a ferramenta avisa. Para mudar o formato de propósito, use nosso Conversor de imagens depois.","faq3_q":"Como redimensionar uma imagem para Instagram ou Status do WhatsApp?","faq3_a":"Envie sua foto e toque em uma predefinição: Instagram quadrado (1080×1080), Instagram retrato (1080×1350) ou Story / Status (1080×1920). Se sua foto tiver outro formato, escolha Cortar para preencher o quadro, ou Encaixar para manter a foto inteira com bordas. Depois toque em Redimensionar e baixe.","faq4_q":"Existe um tamanho máximo?","faq4_a":"Os arquivos podem ter até 100 MB, e o resultado até 10.000 pixels por lado. Celulares têm menos memória que computadores, então no celular o resultado é limitado a cerca de 16 megapixels (por exemplo 4.000 × 4.000). Para tamanhos maiores, use um computador.","more_convert":"Converter imagem","drop_aria":"Envie uma imagem para redimensionar — clique, pressione Enter ou arraste e solte","fit_aria":"Modo de ajuste","presets_aria":"Tamanhos predefinidos","alt_resized":"Imagem redimensionada","btn_resizing":"⏳ Redimensionando…","aspect_on":"Proporção bloqueada — clique para desbloquear","aspect_off":"Proporção desbloqueada — clique para bloquear","err_too_big_phone":"Esse tamanho é grande demais para um celular (limite: cerca de {mp} megapixels e {max} px por lado). Escolha um tamanho menor ou use um computador.","err_too_big":"Esse tamanho é grande demais (limite: {mp} megapixels e {max} px por lado). Escolha um tamanho menor.","err_dims":"Digite uma largura e uma altura em pixels inteiros (1 ou mais).","status_resizing":"Redimensionando imagem","resizing_short":"Redimensionando…","err_canvas":"Seu navegador não conseguiu iniciar o redimensionamento. Tente outro navegador.","err_memory":"Seu navegador ficou sem memória para esse tamanho. Tente um tamanho menor ou use um computador.","same_size":"Mesmo tamanho","stat_original":"Tamanho original","stat_new":"Novo tamanho","same_shape":"Mesmo formato","badge_private":"🔒 Sem envios","badge_free":"🆓 Totalmente grátis","drop_click":"Clique para enviar","drop_drag":"ou arraste sua imagem para cá","donate_text":"💖 Economizou seu tempo? Pague-me um café para manter esta ferramenta gratuita!","donate_link":"☕ Apoiar o Kimosabe Tools","faq_title":"Perguntas frequentes","more_tools":"Conheça mais ferramentas","more_compress":"Comprimir imagem","more_img2pdf":"Imagem para PDF","more_compress_pdf":"Comprimir PDF","more_merge_pdf":"Juntar PDF","more_edit_pdf":"Editar PDF","quality_aria":"Qualidade de saída","alt_original":"Imagem original","back_to_top":"Voltar ao topo","err_heic":"Fotos HEIC do iPhone ainda não são suportadas. No iPhone, vá em Ajustes → Câmera → Formatos → \"Mais Compatível\", ou compartilhe a foto como JPG primeiro.","err_type":"Envie uma imagem JPG, PNG ou WebP.","err_size":"O arquivo tem {size}. O tamanho máximo permitido é 100 MB.","err_read":"Não foi possível ler esta imagem — o arquivo pode estar danificado. Tente outro arquivo.","err_no_image":"Envie uma imagem primeiro.","smaller":"Menor","larger":"Maior","stat_size":"Tamanho do arquivo"}},"consent":{"settings":"Configurações de cookies","text":"Usamos cookies do Google Analytics para contar visitas e ver quais ferramentas são populares. Suas imagens nunca são enviadas, armazenadas ou rastreadas.","more":"Política de privacidade","reject":"Recusar","accept":"Aceitar"}},"sw":{"tool_pages":{"image_resize":{"badge_pixel":"📐 Vipimo kamili","drop_limit":"JPG, PNG, WebP • Ukubwa wa juu: 100MB","settings":"Mipangilio ya ukubwa","width":"Upana","aspect":"Uwiano","height":"Urefu","fit_title":"Umbo jipya ni tofauti na picha yako. Iingie vipi?","fit_cover":"Kata ijaze","fit_cover_tip":"Inajaza fremu, inakata kingo","fit_contain":"Iingie ndani","fit_contain_tip":"Picha nzima, inaongeza mipaka","fit_stretch":"Vuta","fit_stretch_tip":"Inajaza fremu, inaweza kupotosha","presets":"Saizi za kawaida","preset_ig_square":"Instagram mraba","preset_ig_portrait":"Instagram wima","preset_story":"Story / Status","preset_facebook":"Chapisho la Facebook","preset_hd":"Video HD","preset_full_hd":"Full HD","preset_web":"Wavuti ya kawaida","preset_thumb":"Picha ndogo","quality":"Ubora wa matokeo:","quality_hint":"Ubora wa juu = faili kubwa. Ubora wa chini = faili ndogo.","png_note":"PNG inahifadhi kila undani (bila kupoteza ubora), kwa hiyo hakuna mpangilio wa ubora. Kwa faili ndogo zaidi, ibadilishe kuwa JPG au WebP kwa zana yetu ya Kubadilisha picha.","webp_note":"Kivinjari hiki hakiwezi kutengeneza faili za WebP, kwa hiyo picha yako itahifadhiwa kama PNG.","upscale_note":"Unaifanya picha kuwa kubwa kuliko ya asili. Pikseli mpya lazima ziongezwe, kwa hiyo inaweza kuonekana haina ukali kidogo. Kwa matokeo makali zaidi, baki kwenye ukubwa wa asili au chini yake.","btn_resize":"📐 Badilisha ukubwa","original":"Asili","resized":"Iliyobadilishwa","complete":"Imekamilika!","btn_download":"⬇️ Pakua picha","btn_another":"🔄 Badilisha nyingine","desc_title":"Kubadilisha ukubwa kwa haraka na usahihi","desc_body":"Iwe unahitaji kufuata vipimo vya mitandao ya kijamii au kupunguza ukubwa kwa ajili ya tovuti, zana yetu hubadilisha ukubwa kwa hatua laini ndani ya kivinjari chako kwa matokeo makali na sahihi.","feat1_title":"Faragha 100%","feat1_body":"Picha zako zinabaki kwenye kifaa chako muda wote. Hakuna kupakia kwenye seva zetu — faragha ya hali ya juu.","feat2_title":"Udhibiti sahihi","feat2_body":"Weka vipimo kamili vya pikseli, au tumia saizi zilizowekwa tayari za Instagram, WhatsApp Status, Facebook, video HD na zaidi — kwa kukata au kuingiza ndani umbo linapobadilika.","feat3_title":"Kufunga uwiano","feat3_body":"Washa kufuli ya uwiano ili kudumisha umbo moja kwa moja, au uifungue kubadilisha ukubwa kwa uhuru.","feat4_title":"Bure milele","feat4_body":"Hakuna alama za maji, kikomo kikubwa cha 100MB, na hakuna kujisajili. Ni bure kabisa.","faq1_q":"Je, ninaweza kubadilisha ukubwa bila kupoteza ubora?","faq1_a":"Kupunguza picha kunaiacha ikiwa kali: zana inaipunguza kwa hatua kadhaa laini badala ya hatua moja kubwa, jambo linalozuia kingo zenye meno. Kuongeza ukubwa wa picha huifanya isiwe kali kidogo kila mara, kwa sababu pikseli mpya lazima ziongezwe.","faq2_q":"Je, kubadilisha ukubwa kunabadilisha muundo wa faili?","faq2_a":"Hapana. Picha za JPG zinahifadhiwa kama JPG, PNG kama PNG, na WebP kama WebP. Isipokuwa tu kwenye vivinjari vya zamani visivyoweza kutengeneza WebP; hapo picha huhifadhiwa kama PNG na zana inakuambia. Kubadilisha muundo kwa makusudi, tumia zana yetu ya Kubadilisha picha baadaye.","faq3_q":"Nitabadilishaje ukubwa wa picha kwa Instagram au WhatsApp Status?","faq3_a":"Pakia picha yako kisha gusa saizi iliyowekwa: Instagram mraba (1080×1080), Instagram wima (1080×1350) au Story / Status (1080×1920). Ikiwa picha yako ina umbo tofauti, chagua Kata ijaze ili kujaza fremu, au Iingie ndani ili kubaki na picha nzima yenye mipaka. Kisha gusa Badilisha ukubwa na upakue.","faq4_q":"Je, kuna ukubwa wa juu kabisa?","faq4_a":"Faili zinaweza kuwa hadi 100MB, na matokeo hadi pikseli 10,000 kila upande. Simu zina kumbukumbu ndogo kuliko kompyuta, kwa hiyo kwenye simu matokeo yanafikia takriban megapikseli 16 (kwa mfano 4,000 × 4,000). Kwa saizi kubwa zaidi, tumia kompyuta.","more_convert":"Badilisha muundo wa picha","drop_aria":"Pakia picha ya kubadilisha ukubwa — bofya, bonyeza Enter, au buruta na uachilie","fit_aria":"Njia ya kuingiza","presets_aria":"Saizi zilizowekwa","alt_resized":"Picha iliyobadilishwa ukubwa","btn_resizing":"⏳ Inabadilisha…","aspect_on":"Uwiano umefungwa — bofya kufungua","aspect_off":"Uwiano umefunguliwa — bofya kufunga","err_too_big_phone":"Ukubwa huo ni mkubwa mno kwa simu (kikomo: takriban megapikseli {mp}, na px {max} kila upande). Chagua ukubwa mdogo zaidi, au tumia kompyuta.","err_too_big":"Ukubwa huo ni mkubwa mno (kikomo: megapikseli {mp}, na px {max} kila upande). Chagua ukubwa mdogo zaidi.","err_dims":"Tafadhali weka upana na urefu kwa pikseli kamili (1 au zaidi).","status_resizing":"Inabadilisha ukubwa wa picha","resizing_short":"Inabadilisha…","err_canvas":"Kivinjari chako kimeshindwa kuanza kubadilisha ukubwa. Tafadhali jaribu kivinjari kingine.","err_memory":"Kivinjari chako kimeishiwa na kumbukumbu kwa ukubwa huu. Jaribu ukubwa mdogo zaidi, au tumia kompyuta.","same_size":"Ukubwa uleule","stat_original":"Ukubwa wa asili","stat_new":"Ukubwa mpya","same_shape":"Umbo lilelile","badge_private":"🔒 Hakuna kupakia","badge_free":"🆓 Bure kabisa","drop_click":"Bofya kupakia","drop_drag":"au buruta picha yako hapa","donate_text":"💖 Umeokoa muda? Ninunulie kikombe cha kahawa ili zana hii ibaki bure!","donate_link":"☕ Saidia Kimosabe Tools","faq_title":"Maswali yanayoulizwa mara kwa mara","more_tools":"Gundua zana zaidi","more_compress":"Bana picha","more_img2pdf":"Picha kuwa PDF","more_compress_pdf":"Bana PDF","more_merge_pdf":"Unganisha PDF","more_edit_pdf":"Hariri PDF","quality_aria":"Ubora wa matokeo","alt_original":"Picha ya asili","back_to_top":"Rudi juu","err_heic":"Picha za HEIC za iPhone bado hazitumiki. Kwenye iPhone yako, nenda Settings → Camera → Formats → \"Most Compatible\", au shiriki picha kama JPG kwanza.","err_type":"Tafadhali pakia picha ya JPG, PNG au WebP.","err_size":"Faili lina ukubwa wa {size}. Ukubwa wa juu unaoruhusiwa ni 100MB.","err_read":"Imeshindwa kusoma picha hii — huenda faili limeharibika. Tafadhali jaribu faili lingine.","err_no_image":"Tafadhali pakia picha kwanza.","smaller":"Ndogo zaidi","larger":"Kubwa zaidi","stat_size":"Ukubwa wa faili"}},"consent":{"settings":"Mipangilio ya vidakuzi","text":"Tunatumia vidakuzi vya Google Analytics kuhesabu wageni na kuona zana zinazotumika zaidi. Picha zako hazipakiwi, hazihifadhiwi wala kufuatiliwa kamwe.","more":"Sera ya faragha","reject":"Kataa","accept":"Kubali"}},"ar":{"tool_pages":{"image_resize":{"badge_pixel":"📐 دقة بالبكسل","drop_limit":"JPG وPNG وWebP • الحجم الأقصى: 100 ميغابايت","settings":"إعدادات تغيير الحجم","width":"العرض","aspect":"نسبة الأبعاد","height":"الارتفاع","fit_title":"الشكل الجديد مختلف عن صورتك. كيف تريد ملاءمتها؟","fit_cover":"قص لملء الإطار","fit_cover_tip":"يملأ الإطار ويقص الحواف","fit_contain":"احتواء","fit_contain_tip":"الصورة كاملة مع حواف","fit_stretch":"تمديد","fit_stretch_tip":"يملأ الإطار وقد يشوّه الصورة","presets":"أحجام شائعة","preset_ig_square":"إنستغرام مربع","preset_ig_portrait":"إنستغرام طولي","preset_story":"قصة / حالة","preset_facebook":"منشور فيسبوك","preset_hd":"فيديو HD","preset_full_hd":"Full HD","preset_web":"ويب قياسي","preset_thumb":"صورة مصغّرة","quality":"جودة الإخراج:","quality_hint":"جودة أعلى = ملف أكبر. جودة أقل = ملف أصغر.","png_note":"صيغة PNG تحفظ كل التفاصيل (بدون فقدان)، لذلك لا يوجد إعداد للجودة. للحصول على ملف أصغر، حوّل الصورة إلى JPG أو WebP باستخدام محوّل الصور.","webp_note":"لا يستطيع هذا المتصفح إنشاء ملفات WebP، لذلك ستُحفظ صورتك بصيغة PNG.","upscale_note":"أنت تكبّر الصورة أكثر من حجمها الأصلي. يجب إنشاء بكسلات جديدة، لذلك قد تبدو أقل حدة قليلاً. للحصول على أوضح نتيجة، ابقَ عند الحجم الأصلي أو أقل.","btn_resize":"📐 تغيير الحجم","original":"الأصلية","resized":"بعد التغيير","complete":"اكتمل تغيير الحجم!","btn_download":"⬇️ تنزيل الصورة","btn_another":"🔄 تغيير حجم صورة أخرى","desc_title":"تغيير حجم سريع ودقيق","desc_body":"سواء كنت تحتاج إلى مقاس مناسب لوسائل التواصل أو تصغير الأبعاد لموقع إلكتروني، تغيّر أداتنا الحجم على مراحل سلسة داخل متصفحك للحصول على نتيجة واضحة ودقيقة.","feat1_title":"خصوصية 100%","feat1_body":"تبقى صورك على جهازك طوال العملية. لا رفع إلى خوادمنا، أي أقصى درجات الخصوصية.","feat2_title":"تحكم دقيق","feat2_body":"حدّد الأبعاد بالبكسل بدقة، أو استخدم المقاسات الجاهزة لإنستغرام وحالة واتساب وفيسبوك وفيديو HD وغيرها — مع القص أو الاحتواء عند تغيّر الشكل.","feat3_title":"قفل نسبة الأبعاد","feat3_body":"فعّل قفل النسبة للحفاظ على التناسب تلقائيًا، أو ألغِه لتغيير الحجم بحرية.","feat4_title":"مجاني للأبد","feat4_body":"بدون علامات مائية، وحد سخي يبلغ 100 ميغابايت، وبدون تسجيل. مجاني بالكامل.","faq1_q":"هل يمكنني تغيير حجم الصورة دون فقدان الجودة؟","faq1_a":"تصغير الصورة يحافظ على وضوحها: تصغّرها الأداة على عدة مراحل سلسة بدلاً من قفزة واحدة كبيرة، مما يمنع الحواف المسننة. أما تكبير الصورة فيجعلها أقل حدة قليلاً دائمًا، لأنه يجب إنشاء بكسلات جديدة.","faq2_q":"هل يغيّر تغيير الحجم صيغة الملف؟","faq2_a":"لا. تُحفظ صور JPG بصيغة JPG، وPNG بصيغة PNG، وWebP بصيغة WebP. الاستثناء الوحيد هو المتصفحات القديمة التي لا تستطيع إنشاء WebP؛ حينها تُحفظ الصورة بصيغة PNG وتخبرك الأداة بذلك. لتغيير الصيغة عمدًا، استخدم محوّل الصور بعد تغيير الحجم.","faq3_q":"كيف أغيّر حجم صورة لإنستغرام أو حالة واتساب؟","faq3_a":"ارفع صورتك واختر مقاسًا جاهزًا: إنستغرام مربع (1080×1080)، أو إنستغرام طولي (1080×1350)، أو قصة / حالة (1080×1920). إذا كان شكل صورتك مختلفًا، اختر «قص لملء الإطار» لملء الإطار، أو «احتواء» للإبقاء على الصورة كاملة مع حواف. ثم اضغط «تغيير الحجم» ونزّلها.","faq4_q":"هل هناك حد أقصى للحجم؟","faq4_a":"يمكن رفع ملفات حتى 100 ميغابايت، ويمكن أن تصل النتيجة إلى 10,000 بكسل لكل جانب. الهواتف تملك ذاكرة أقل من الحواسيب، لذلك تُحدّ النتيجة على الهاتف بنحو 16 ميغابكسل (مثل 4,000 × 4,000). للأحجام الأكبر، استخدم حاسوبًا.","more_convert":"تحويل الصورة","drop_aria":"ارفع صورة لتغيير حجمها — انقر أو اضغط Enter أو اسحبها وأفلتها","fit_aria":"طريقة الملاءمة","presets_aria":"مقاسات جاهزة","alt_resized":"الصورة بعد تغيير الحجم","btn_resizing":"⏳ جارٍ تغيير الحجم…","aspect_on":"نسبة الأبعاد مقفلة — انقر لإلغاء القفل","aspect_off":"نسبة الأبعاد غير مقفلة — انقر للقفل","err_too_big_phone":"هذا الحجم كبير جدًا على الهاتف (الحد: نحو {mp} ميغابكسل و{max} بكسل لكل جانب). اختر حجمًا أصغر أو استخدم حاسوبًا.","err_too_big":"هذا الحجم كبير جدًا (الحد: {mp} ميغابكسل و{max} بكسل لكل جانب). اختر حجمًا أصغر.","err_dims":"يرجى إدخال عرض وارتفاع بأعداد صحيحة من البكسل (1 أو أكثر).","status_resizing":"جارٍ تغيير حجم الصورة","resizing_short":"جارٍ تغيير الحجم…","err_canvas":"لم يتمكن متصفحك من بدء تغيير الحجم. يرجى تجربة متصفح آخر.","err_memory":"نفدت ذاكرة متصفحك لهذا الحجم. جرّب حجمًا أصغر أو استخدم حاسوبًا.","same_size":"الحجم نفسه","stat_original":"الحجم الأصلي","stat_new":"الحجم الجديد","same_shape":"الشكل نفسه","badge_private":"🔒 بدون رفع","badge_free":"🆓 مجاني بالكامل","drop_click":"انقر للرفع","drop_drag":"أو اسحب صورتك إلى هنا","donate_text":"💖 وفّرنا عليك بعض الوقت؟ ادعمنا بثمن فنجان قهوة لتبقى هذه الأداة مجانية!","donate_link":"☕ ادعم Kimosabe Tools","faq_title":"الأسئلة الشائعة","more_tools":"اكتشف المزيد من الأدوات","more_compress":"ضغط الصورة","more_img2pdf":"صورة إلى PDF","more_compress_pdf":"ضغط PDF","more_merge_pdf":"دمج PDF","more_edit_pdf":"تعديل PDF","quality_aria":"جودة الإخراج","alt_original":"الصورة الأصلية","back_to_top":"العودة إلى الأعلى","err_heic":"صور HEIC من iPhone غير مدعومة بعد. على جهاز iPhone، انتقل إلى الإعدادات ← الكاميرا ← التنسيقات ← \"الأكثر توافقًا\"، أو شارك الصورة بصيغة JPG أولاً.","err_type":"يرجى رفع صورة بصيغة JPG أو PNG أو WebP.","err_size":"حجم الملف {size}. الحد الأقصى المسموح به 100 ميغابايت.","err_read":"تعذّرت قراءة هذه الصورة — قد يكون الملف تالفًا. يرجى تجربة ملف آخر.","err_no_image":"يرجى رفع صورة أولاً.","smaller":"أصغر","larger":"أكبر","stat_size":"حجم الملف"}},"consent":{"settings":"إعدادات ملفات تعريف الارتباط","text":"نستخدم ملفات تعريف الارتباط من Google Analytics لإحصاء الزيارات ومعرفة الأدوات الأكثر استخدامًا. لا تُرفع صورك أبدًا ولا تُخزَّن ولا تُتتبَّع.","more":"سياسة الخصوصية","reject":"رفض","accept":"قبول"}}}</script>
 
   <script>
+    // ─── Translation helper ───────────────────────────────────────────────
+    // Translations for this page are built in (the <script id="page-i18n"> block
+    // above), so the page works on its own — no need to edit /lang/*.json.
+    // If your /lang/xx.json files ever contain the same keys, those win.
+    // i18n.js still translates the shared parts (menu, footer).
+    const I18N = (() => {
+      const OWN = ['tool_pages.image_resize.', 'consent.'];        // keys this page translates itself
+      let BUILT_IN = {};
+      try { BUILT_IN = JSON.parse(document.getElementById('page-i18n').textContent); } catch (_) {}
+      const cache = {};
+      let siteDict = null, lang = 'en', loaded = false;
+      const listeners = [];
+
+      function currentLang() {
+        const sel = document.querySelector('#lang-switcher select');
+        return (document.documentElement.lang || (sel && sel.value) || 'en').toLowerCase();
+      }
+      function dig(dict, key) {
+        if (!dict) return undefined;
+        if (typeof dict[key] === 'string') return dict[key];          // flat "a.b.c" keys
+        return key.split('.').reduce((o, p) => (o && typeof o === 'object') ? o[p] : undefined, dict);
+      }
+      function lookup(key) {
+        if (lang === 'en' || lang.startsWith('en-')) return undefined;
+        const v = dig(siteDict, key);
+        if (typeof v === 'string' && v) return v;
+        return dig(BUILT_IN[lang] || BUILT_IN[lang.split('-')[0]], key);
+      }
+      function t(key, fallback, vars) {
+        let str = lookup(key);
+        if (typeof str !== 'string' || !str) str = fallback;
+        if (vars) for (const v in vars) str = str.split('{' + v + '}').join(vars[v]);
+        return str;
+      }
+      const isOwn = (key) => OWN.some(p => key.indexOf(p) === 0);
+
+      // Remember the English text once, before anything is translated
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        if (isOwn(el.dataset.i18n)) el.dataset.i18nEn = el.textContent.trim();
+      });
+
+      function apply() {
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          if (isOwn(el.dataset.i18n) && el.dataset.i18nEn !== undefined)
+            el.textContent = t(el.dataset.i18n, el.dataset.i18nEn);
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+          if (!el.dataset.i18nAriaEn) el.dataset.i18nAriaEn = el.getAttribute('aria-label') || '';
+          el.setAttribute('aria-label', t(el.dataset.i18nAria, el.dataset.i18nAriaEn));
+        });
+        document.querySelectorAll('[data-i18n-alt]').forEach(el => {
+          if (!el.dataset.i18nAltEn) el.dataset.i18nAltEn = el.getAttribute('alt') || '';
+          el.setAttribute('alt', t(el.dataset.i18nAlt, el.dataset.i18nAltEn));
+        });
+      }
+      async function load() {
+        const want = currentLang();
+        if (want === lang && loaded) return;
+        lang = want; loaded = true;
+        siteDict = null;
+        if (!(lang === 'en' || lang.startsWith('en-'))) {
+          if (!(lang in cache)) {
+            try {
+              const r = await fetch('/lang/' + lang + '.json', { cache: 'force-cache' });
+              cache[lang] = r.ok ? await r.json() : null;
+            } catch (_) { cache[lang] = null; }
+          }
+          if (lang !== currentLang()) return;         // changed again while loading
+          siteDict = cache[lang];
+        }
+        apply();
+        listeners.forEach(fn => { try { fn(); } catch (_) {} });
+      }
+      // React when the language changes (i18n.js sets <html lang> / the switcher)
+      new MutationObserver(() => load()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'dir'] });
+      document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#lang-switcher')) setTimeout(load, 50); });
+      document.addEventListener('DOMContentLoaded', () => setTimeout(load, 0));
+      window.addEventListener('load', () => setTimeout(() => { loaded = false; load(); }, 0));  // after i18n.js has run
+      apply();
+      return { t, onChange: fn => listeners.push(fn) };
+    })();
+    const t  = I18N.t;
+    const TK = 'tool_pages.image_resize.';
+
+    // ─── Cookie banner wiring ─────────────────────────────────────────────
+    (() => {
+      const banner = document.getElementById('consent-banner');
+      const close  = (v) => { window.ktConsent && window.ktConsent.set(v); banner.classList.remove('show'); };
+      document.getElementById('consent-accept').addEventListener('click', () => close('granted'));
+      document.getElementById('consent-reject').addEventListener('click', () => close('denied'));
+      document.getElementById('cookie-settings').addEventListener('click', () => banner.classList.add('show'));
+      if (window.ktConsent && window.ktConsent.needsBanner) banner.classList.add('show');
+    })();
+
     // ─── DOM refs ─────────────────────────────────────────────────────────
-    const imageInput       = document.getElementById('imageInput');
-    const dropZone         = document.getElementById('drop-zone');
-    const controls         = document.getElementById('controls');
-    const widthInput       = document.getElementById('widthInput');
-    const heightInput      = document.getElementById('heightInput');
-    const aspectToggle     = document.getElementById('aspectToggle');
-    const qualitySlider    = document.getElementById('quality-slider');
-    const qualityValue     = document.getElementById('quality-value');
-    const qualityControl   = document.getElementById('quality-control');
-    const pngLosslessNote  = document.getElementById('png-lossless-note');
-    const upscaleNote      = document.getElementById('upscale-note');
-    const resizeBtn        = document.getElementById('resizeBtn');
-    const statusArea       = document.getElementById('status-area');
-    const statusText       = document.getElementById('status-text');
-    const downloadBtn      = document.getElementById('downloadBtn');
-    const donateReminder   = document.getElementById('donate-reminder');
-    const resultsDisplay   = document.getElementById('results-display');
-    const resizeStats      = document.getElementById('resize-stats');
-    const resultFilename   = document.getElementById('result-filename');
-    const previewArea      = document.getElementById('preview-area');
-    const originalPreview  = document.getElementById('original-preview');
-    const resizedPreview   = document.getElementById('resized-preview');
-    const originalDimsEl   = document.getElementById('original-dimensions');
-    const originalSizeEl   = document.getElementById('original-size');
-    const resizedDimsEl    = document.getElementById('resized-dimensions');
-    const resizedSizeEl    = document.getElementById('resized-size');
-    const presetItems      = document.querySelectorAll('.preset-item');
+    const $ = (id) => document.getElementById(id);
+    const imageInput      = $('imageInput');
+    const dropZone        = $('drop-zone');
+    const controls        = $('controls');
+    const widthInput      = $('widthInput');
+    const heightInput     = $('heightInput');
+    const aspectToggle    = $('aspectToggle');
+    const fitMode         = $('fit-mode');
+    const fitOptions      = document.querySelectorAll('.fit-option');
+    const qualitySlider   = $('quality-slider');
+    const qualityValue    = $('quality-value');
+    const qualityBox      = $('quality-box');
+    const pngLosslessNote = $('png-lossless-note');
+    const webpNote        = $('webp-note');
+    const upscaleNote     = $('upscale-note');
+    const sizeNote        = $('size-note');
+    const resizeBtn       = $('resizeBtn');
+    const statusArea      = $('status-area');
+    const statusText      = $('status-text');
+    const downloadBtn     = $('downloadBtn');
+    const donateReminder  = $('donate-reminder');
+    const resultsDisplay  = $('results-display');
+    const resizeStats     = $('resize-stats');
+    const resultFilename  = $('result-filename');
+    const previewArea     = $('preview-area');
+    const originalPreview = $('original-preview');
+    const resizedPreview  = $('resized-preview');
+    const originalDimsEl  = $('original-dimensions');
+    const originalSizeEl  = $('original-size');
+    const resizedDimsEl   = $('resized-dimensions');
+    const resizedSizeEl   = $('resized-size');
+    const presetItems     = document.querySelectorAll('.preset-item');
 
     // ─── State ────────────────────────────────────────────────────────────
-    let currentDownloadUrl = null;
-    let currentPreviewUrl  = null;   // tracked separately to avoid blob leak
-    let activeFile         = null;
-    let originalImageData  = null;
-    let originalWidth      = 0;
-    let originalHeight     = 0;
-    let aspectRatio        = 1;
-    let maintainAspectRatio = true;
+    let resultUrl      = null;   // one object URL for preview + download
+    let sourceUrl      = null;   // object URL of the uploaded file
+    let sourceImg      = null;   // decoded original image
+    let activeFile     = null;   // { name, size, type, file }
+    let originalWidth  = 0;
+    let originalHeight = 0;
+    let maintainAspect = true;
+    let fit            = 'cover'; // cover | contain | stretch
+    let loadToken      = 0;
+    let busy           = false;
+    let lastStats      = null;
 
-    // ─── Supported MIME types ─────────────────────────────────────────────
+    // ─── Limits ───────────────────────────────────────────────────────────
+    const MAX_SIDE = 10000;
+    // Phones (especially iPhones) can't draw canvases much above ~16 megapixels;
+    // past that the browser silently returns nothing.
+    const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+                      (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    const MAX_PIXELS = IS_MOBILE ? 16000000 : 100000000;
+
     const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
+    const BY_EXT  = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
-    // ─── Drop zone — JS click + keyboard ──────────────────────────────────
+    // Can this browser SAVE WebP? (older Safari can show WebP but not create it)
+    const WEBP_ENCODE = (() => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 1;
+        return c.toDataURL('image/webp').indexOf('data:image/webp') === 0;
+      } catch (_) { return false; }
+    })();
+
+    // ─── Helpers ──────────────────────────────────────────────────────────
+    function formatBytes(bytes) {
+      if (!bytes) return '0 KB';
+      const k = 1024, sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    const fmtNum = (n) => n.toLocaleString();
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function safeRevoke(url) { if (url) { try { URL.revokeObjectURL(url); } catch (_) {} } }
+    function getExt(name) { return (name.split('.').pop() || '').toLowerCase(); }
+    function readInt(input) {
+      const v = String(input.value).trim();
+      if (!/^\d+$/.test(v)) return NaN;
+      return parseInt(v, 10);
+    }
+
+    function showError(message) {
+      statusArea.style.display = 'block';
+      statusArea.classList.add('is-error');
+      statusText.textContent = '⚠️ ' + message;
+    }
+    function clearStatus() {
+      statusArea.style.display = 'none';
+      statusArea.classList.remove('is-error');
+    }
+    function setBusy(on) {
+      busy = on;
+      resizeBtn.disabled = on || !sourceImg;
+      resizeBtn.textContent = on ? t(TK + 'btn_resizing', '⏳ Resizing…') : t(TK + 'btn_resize', '📐 Resize Image');
+    }
+
+    // Output format: same as the input, except WebP where the browser can't save it
+    function outputMime() {
+      if (!activeFile) return 'image/jpeg';
+      if (activeFile.type === 'image/webp' && !WEBP_ENCODE) return 'image/png';
+      return activeFile.type;
+    }
+
+    // ─── Drop zone — click, keyboard, drag & drop ─────────────────────────
     dropZone.addEventListener('click', () => imageInput.click());
     dropZone.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); imageInput.click(); }
@@ -917,54 +1251,67 @@
       dropZone.classList.remove('dragover');
       if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
     });
-    imageInput.addEventListener('change', (e) => { if (e.target.files[0]) handleImageFile(e.target.files[0]); });
+    imageInput.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      e.target.value = '';                 // lets the same file be picked again
+      if (f) handleImageFile(f);
+    });
 
-    // ─── Aspect ratio toggle (mouse + keyboard) ───────────────────────────
-    function toggleAspect() {
-      maintainAspectRatio = !maintainAspectRatio;
-      aspectToggle.classList.toggle('active', maintainAspectRatio);
-      aspectToggle.setAttribute('aria-pressed', String(maintainAspectRatio));
-      aspectToggle.querySelector('.icon').textContent = maintainAspectRatio ? '🔗' : '🔓';
-      const lbl = maintainAspectRatio ? 'Maintain aspect ratio' : 'Free resize (aspect ratio unlocked)';
-      aspectToggle.title = lbl;
-      aspectToggle.setAttribute('aria-label', lbl);
+    // ─── Aspect ratio lock ────────────────────────────────────────────────
+    function aspectLabel() {
+      return maintainAspect
+        ? t(TK + 'aspect_on', 'Aspect ratio locked — click to unlock')
+        : t(TK + 'aspect_off', 'Aspect ratio unlocked — click to lock');
     }
-    aspectToggle.addEventListener('click', toggleAspect);
-    aspectToggle.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAspect(); }
+    function setAspect(on) {
+      maintainAspect = on;
+      aspectToggle.classList.toggle('active', on);
+      aspectToggle.setAttribute('aria-pressed', String(on));
+      aspectToggle.querySelector('.icon').textContent = on ? '🔗' : '🔓';
+      aspectToggle.title = aspectLabel();
+      aspectToggle.setAttribute('aria-label', aspectLabel());
+    }
+    aspectToggle.addEventListener('click', () => {
+      setAspect(!maintainAspect);
+      // Re-locking: bring the height back in proportion with the width
+      if (maintainAspect && originalWidth) {
+        const w = readInt(widthInput);
+        if (w > 0) heightInput.value = Math.max(1, Math.round(w * originalHeight / originalWidth));
+        clearPresets();
+      }
+      updateNotes();
     });
 
-    // ─── Width input — update height when locked ──────────────────────────
+    // ─── Width / height typing ────────────────────────────────────────────
     widthInput.addEventListener('input', () => {
-      if (maintainAspectRatio && originalWidth > 0 && widthInput.value) {
-        heightInput.value = Math.max(1, Math.round(parseInt(widthInput.value) / aspectRatio));
+      const w = readInt(widthInput);
+      if (maintainAspect && originalWidth && w > 0) {
+        heightInput.value = Math.max(1, Math.round(w * originalHeight / originalWidth));
       }
       clearPresets();
-      updateUpscaleNote();
+      updateNotes();
     });
-
-    // ─── Height input — update width when locked ──────────────────────────
     heightInput.addEventListener('input', () => {
-      if (maintainAspectRatio && originalHeight > 0 && heightInput.value) {
-        widthInput.value = Math.max(1, Math.round(parseInt(heightInput.value) * aspectRatio));
+      const h = readInt(heightInput);
+      if (maintainAspect && originalHeight && h > 0) {
+        widthInput.value = Math.max(1, Math.round(h * originalWidth / originalHeight));
       }
       clearPresets();
-      updateUpscaleNote();
+      updateNotes();
     });
+    [widthInput, heightInput].forEach(inp => inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); resizeImage(); }
+    }));
 
-    // ─── Quality slider ───────────────────────────────────────────────────
-    qualitySlider.addEventListener('input', (e) => {
-      qualityValue.textContent = `${e.target.value}%`;
-    });
-
-    // ─── Preset sizes (mouse + keyboard) ──────────────────────────────────
+    // ─── Presets: fix the shape, so the lock is released ─────────────────
     function applyPreset(item) {
-      presetItems.forEach(p => { p.classList.remove('active'); p.setAttribute('aria-pressed', 'false'); });
+      clearPresets();
       item.classList.add('active');
       item.setAttribute('aria-pressed', 'true');
       widthInput.value  = item.dataset.width;
       heightInput.value = item.dataset.height;
-      updateUpscaleNote();
+      setAspect(false);                     // a preset has its own shape
+      updateNotes();
     }
     presetItems.forEach(item => {
       item.setAttribute('aria-pressed', 'false');
@@ -973,254 +1320,347 @@
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); applyPreset(item); }
       });
     });
-
     function clearPresets() {
       presetItems.forEach(p => { p.classList.remove('active'); p.setAttribute('aria-pressed', 'false'); });
     }
 
-    // ─── Upscale warning: show when target exceeds the original ───────────
-    function updateUpscaleNote() {
-      if (!activeFile || !originalWidth || !originalHeight) { upscaleNote.style.display = 'none'; return; }
-      const w = parseInt(widthInput.value)  || 0;
-      const h = parseInt(heightInput.value) || 0;
-      upscaleNote.style.display = (w > originalWidth || h > originalHeight) ? 'flex' : 'none';
+    // ─── Fit mode (only matters when the shape changes) ───────────────────
+    fitOptions.forEach(btn => btn.addEventListener('click', () => {
+      fit = btn.dataset.mode;
+      fitOptions.forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-checked', String(on));
+      });
+    }));
+
+    function shapeChanges(w, h) {
+      if (!originalWidth || !(w > 0) || !(h > 0)) return false;
+      return Math.abs((w / h) / (originalWidth / originalHeight) - 1) > 0.01;
     }
 
-    // ─── Helpers ──────────────────────────────────────────────────────────
-    function formatBytes(bytes) {
-      if (bytes === 0) return '0 Bytes';
-      const k = 1024, sizes = ['Bytes','KB','MB','GB'];
-      const i = Math.floor(Math.log(bytes) / Math.log(k));
-      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
+    // ─── Quality slider ───────────────────────────────────────────────────
+    qualitySlider.addEventListener('input', () => { qualityValue.textContent = `${qualitySlider.value}%`; });
 
-    function safeRevoke(url) { if (url) { try { URL.revokeObjectURL(url); } catch (_) {} } }
+    // ─── Notes under the controls ─────────────────────────────────────────
+    function updateNotes() {
+      const w = readInt(widthInput), h = readInt(heightInput);
+      const ok = w > 0 && h > 0;
+      upscaleNote.style.display = (activeFile && ok && (w > originalWidth || h > originalHeight)) ? 'flex' : 'none';
+      fitMode.style.display     = (!maintainAspect && shapeChanges(w, h)) ? 'block' : 'none';
+
+      const tooBig = ok && (w > MAX_SIDE || h > MAX_SIDE || w * h > MAX_PIXELS);
+      if (tooBig) {
+        sizeNote.textContent = '⚠️ ' + tooBigMessage();
+        sizeNote.style.display = 'flex';
+      } else {
+        sizeNote.style.display = 'none';
+      }
+    }
+    function tooBigMessage() {
+      return IS_MOBILE
+        ? t(TK + 'err_too_big_phone', 'That size is too large for a phone to create (limit: about {mp} megapixels, and {max} px per side). Choose a smaller size, or use a computer.',
+            { mp: Math.round(MAX_PIXELS / 1e6), max: fmtNum(MAX_SIDE) })
+        : t(TK + 'err_too_big', 'That size is too large (limit: {mp} megapixels, and {max} px per side). Choose a smaller size.',
+            { mp: Math.round(MAX_PIXELS / 1e6), max: fmtNum(MAX_SIDE) });
+    }
 
     // ─── File handler ─────────────────────────────────────────────────────
     function handleImageFile(file) {
-      if (!ALLOWED.includes(file.type)) {
-        alert('Please upload a JPG, PNG, or WebP image.');
+      const ext = getExt(file.name);
+      let type = file.type === 'image/jpg' ? 'image/jpeg' : file.type;
+      if (!type && BY_EXT[ext]) type = BY_EXT[ext];     // some phones give no type
+
+      if (ext === 'heic' || ext === 'heif' || /hei[cf]/.test(type)) {
+        showError(t(TK + 'err_heic', 'iPhone HEIC photos are not supported yet. On your iPhone, go to Settings → Camera → Formats → "Most Compatible", or share the photo as JPG first.'));
         return;
       }
-
+      if (!ALLOWED.includes(type)) {
+        showError(t(TK + 'err_type', 'Please upload a JPG, PNG, or WebP image.'));
+        return;
+      }
       if (file.size > 100 * 1024 * 1024) {
-        alert(`File is ${formatBytes(file.size)}. Maximum allowed size is 100MB.`);
+        showError(t(TK + 'err_size', 'File is {size}. Maximum allowed size is 100MB.', { size: formatBytes(file.size) }));
         return;
       }
 
-      safeRevoke(currentDownloadUrl);
-      safeRevoke(currentPreviewUrl);
-      currentDownloadUrl = null;
-      currentPreviewUrl  = null;
+      const token = ++loadToken;
+      safeRevoke(resultUrl);  resultUrl = null;
+      safeRevoke(sourceUrl);  sourceUrl = null;
+      sourceImg = null;
+      lastStats = null;
+      activeFile = { name: file.name, size: file.size, type: type, file: file };
 
-      activeFile = file;
+      const isPng = outputMime() === 'image/png';
+      qualityBox.style.display      = isPng ? 'none' : 'block';
+      pngLosslessNote.style.display = (type === 'image/png') ? 'flex' : 'none';
+      webpNote.style.display        = (type === 'image/webp' && !WEBP_ENCODE) ? 'flex' : 'none';
 
-      // PNG is lossless — the quality slider has no effect, so note it and
-      // disable the slider to make that obvious.
-      const isPng = file.type === 'image/png';
-      pngLosslessNote.style.display = isPng ? 'flex' : 'none';
-      qualitySlider.disabled        = isPng;
-      qualitySlider.style.opacity   = isPng ? '0.4' : '1';
-      upscaleNote.style.display     = 'none';
-
-      controls.style.display      = 'block';
+      clearStatus();
+      controls.style.display       = 'block';
       resultsDisplay.style.display = 'none';
       donateReminder.style.display = 'none';
-      statusArea.style.display     = 'none';
       downloadBtn.style.display    = 'none';
       previewArea.style.display    = 'none';
+      resizedPreview.removeAttribute('src');
       resizedDimsEl.textContent    = '—';
       resizedSizeEl.textContent    = '—';
+      setBusy(false);
+      resizeBtn.disabled = true;           // until the image has loaded
 
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        originalImageData = event.target.result;
-        const img = new Image();
-        img.onload = () => {
-          originalWidth  = img.naturalWidth;
-          originalHeight = img.naturalHeight;
-          aspectRatio    = originalWidth / originalHeight;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        if (token !== loadToken) { safeRevoke(url); return; }   // a newer file was chosen
+        sourceUrl = url;
+        sourceImg = img;
+        originalWidth  = img.naturalWidth;
+        originalHeight = img.naturalHeight;
 
-          widthInput.value  = originalWidth;
-          heightInput.value = originalHeight;
+        setAspect(true);
+        clearPresets();
+        widthInput.value  = originalWidth;
+        heightInput.value = originalHeight;
 
-          originalPreview.src          = originalImageData;
-          originalDimsEl.textContent   = `${originalWidth} × ${originalHeight} px`;
-          originalSizeEl.textContent   = formatBytes(file.size);
-          previewArea.style.display    = 'flex';
-          updateUpscaleNote();
+        originalPreview.src        = url;
+        originalDimsEl.textContent = `${originalWidth} × ${originalHeight} px`;
+        originalSizeEl.textContent = formatBytes(file.size);
+        previewArea.style.display  = 'flex';
+        setBusy(false);
+        updateNotes();
 
-          if (typeof gtag !== 'undefined') {
-            gtag('event', 'image_uploaded', {
-              event_category: 'tool_usage', event_label: 'resize_image',
-              value: Math.round(file.size / 1024), file_type: file.type,
-              dimensions: `${originalWidth}x${originalHeight}`, transport_type: 'beacon'
-            });
-          }
-        };
-        img.src = originalImageData;
+        if (typeof gtag !== 'undefined') {
+          gtag('event', 'image_uploaded', {
+            event_category: 'tool_usage', event_label: 'resize_image',
+            value: Math.round(file.size / 1024), file_type: type,
+            dimensions: `${originalWidth}x${originalHeight}`, transport_type: 'beacon'
+          });
+        }
       };
+      img.onerror = () => {
+        if (token !== loadToken) return;
+        safeRevoke(url);
+        controls.style.display = 'none';
+        showError(t(TK + 'err_read', 'Could not read this image — the file may be damaged. Please try another file.'));
+      };
+      img.src = url;
     }
 
-    // ─── Core resize ──────────────────────────────────────────────────────
+    // ─── Drawing ──────────────────────────────────────────────────────────
+    function makeCanvas(w, h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) throw new Error('no-canvas');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      return [c, ctx];
+    }
+
+    // Shrink in halves until close to the target size. One big jump (e.g. 4000px → 150px)
+    // looks jagged in browsers that ignore imageSmoothingQuality; halving keeps it smooth.
+    function stepDown(src, sx, sy, sw, sh, dw, dh) {
+      let cur = src, cx = sx, cy = sy, cw = sw, ch = sh;
+      while (cw >= dw * 2 || ch >= dh * 2) {
+        const nw = cw >= dw * 2 ? Math.round(cw / 2) : cw;
+        const nh = ch >= dh * 2 ? Math.round(ch / 2) : ch;
+        const [c, ctx] = makeCanvas(nw, nh);
+        ctx.drawImage(cur, cx, cy, cw, ch, 0, 0, nw, nh);
+        cur = c; cx = 0; cy = 0; cw = nw; ch = nh;
+      }
+      return { cur, cx, cy, cw, ch };
+    }
+
+    // Returns the finished canvas at exactly W × H
+    function render(W, H, mime) {
+      const ow = originalWidth, oh = originalHeight;
+      const mode = shapeChanges(W, H) ? fit : 'stretch';   // same shape: all modes are equal
+
+      // Which part of the photo is used, and where it goes on the output
+      let sx = 0, sy = 0, sw = ow, sh = oh;          // source region
+      let dx = 0, dy = 0, dw = W,  dh = H;           // destination box
+      if (mode === 'cover') {
+        const target = W / H;
+        if (ow / oh > target) { sw = Math.round(oh * target); sx = Math.round((ow - sw) / 2); }
+        else                  { sh = Math.round(ow / target); sy = Math.round((oh - sh) / 2); }
+      } else if (mode === 'contain') {
+        const s = Math.min(W / ow, H / oh);
+        dw = Math.max(1, Math.round(ow * s)); dh = Math.max(1, Math.round(oh * s));
+        dx = Math.round((W - dw) / 2);        dy = Math.round((H - dh) / 2);
+      }
+
+      const [out, ctx] = makeCanvas(W, H);
+      if (mime === 'image/jpeg') {           // JPEG has no transparency: white background
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+      }
+      const s = stepDown(sourceImg, sx, sy, sw, sh, dw, dh);
+      ctx.drawImage(s.cur, s.cx, s.cy, s.cw, s.ch, dx, dy, dw, dh);
+      return { canvas: out, mode };
+    }
+
+    // ─── Resize ───────────────────────────────────────────────────────────
     function resizeImage() {
-      if (!originalImageData || !activeFile) { alert('Please upload an image first.'); return; }
+      if (busy) return;
+      if (!sourceImg || !activeFile) { showError(t(TK + 'err_no_image', 'Please upload an image first.')); return; }
 
-      const targetWidth  = parseInt(widthInput.value)  || originalWidth;
-      const targetHeight = parseInt(heightInput.value) || originalHeight;
+      const W = readInt(widthInput), H = readInt(heightInput);
+      if (!(W >= 1) || !(H >= 1)) {
+        showError(t(TK + 'err_dims', 'Please enter a width and height in whole pixels (1 or more).'));
+        return;
+      }
+      if (W > MAX_SIDE || H > MAX_SIDE || W * H > MAX_PIXELS) { showError(tooBigMessage()); return; }
 
-      if (targetWidth  < 1 || targetWidth  > 10000) { alert('Width must be between 1 and 10,000 pixels.');  return; }
-      if (targetHeight < 1 || targetHeight > 10000) { alert('Height must be between 1 and 10,000 pixels.'); return; }
+      safeRevoke(resultUrl); resultUrl = null;
+      setBusy(true);
+      statusArea.classList.remove('is-error');
+      statusArea.style.display     = 'block';
+      statusText.textContent       = t(TK + 'status_resizing', 'Resizing image');
+      statusText.insertAdjacentHTML('beforeend', '<span class="loading-dots"><span></span><span></span><span></span></span>');
+      resultsDisplay.style.display = 'none';
+      donateReminder.style.display = 'none';
+      downloadBtn.style.display    = 'none';
+      resizedPreview.removeAttribute('src');
+      resizedSizeEl.textContent    = t(TK + 'resizing_short', 'Resizing…');
 
-      safeRevoke(currentDownloadUrl);
-      safeRevoke(currentPreviewUrl);
-      currentDownloadUrl = null;
-      currentPreviewUrl  = null;
+      const mime    = outputMime();
+      const quality = mime === 'image/png' ? undefined : qualitySlider.value / 100;
 
-      statusArea.style.display      = 'block';
-      statusText.innerHTML          = `Resizing image<span class="loading-dots"><span></span><span></span><span></span></span>`;
-      resultsDisplay.style.display  = 'none';
-      downloadBtn.style.display     = 'none';
-      resizedPreview.src            = '';
-      resizedSizeEl.textContent     = 'Resizing…';
-
-      const img = new Image();
-      img.src = originalImageData;
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const ctx    = canvas.getContext('2d');
-        canvas.width  = targetWidth;
-        canvas.height = targetHeight;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-
-        // Fill white for JPEG to prevent black transparent areas
-        const outputMime = activeFile.type === 'image/png' ? 'image/png' : activeFile.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
-        if (outputMime === 'image/jpeg') {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, targetWidth, targetHeight);
+      // Let the "Resizing…" message paint before the heavy work starts
+      setTimeout(() => {
+        let result;
+        try {
+          result = render(W, H, mime);
+        } catch (err) {
+          setBusy(false);
+          showError(err && err.message === 'no-canvas'
+            ? t(TK + 'err_canvas', 'Your browser could not start image resizing. Please try another browser.')
+            : t(TK + 'err_memory', 'Your browser ran out of memory for this size. Try a smaller size, or use a computer.'));
+          return;
         }
 
-        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-        // Quality param only meaningful for lossy formats; undefined for PNG
-        const quality = outputMime === 'image/png' ? undefined : qualitySlider.value / 100;
-
-        canvas.toBlob((blob) => {
-          if (!blob) { statusText.innerHTML = '<span style="color:#ef4444;">⚠️ Resize failed. Please try another image.</span>'; return; }
-
-          const oldSize   = activeFile.size;
-          const newSize   = blob.size;
-          const rawDiff   = oldSize - newSize;
-          const isSmaller = rawDiff > 0;
-          const absPct    = Math.abs((rawDiff / oldSize) * 100).toFixed(1);
-
-          // Track preview URL separately so it can be revoked before next resize
-          currentPreviewUrl            = URL.createObjectURL(blob);
-          resizedPreview.src           = currentPreviewUrl;
-          resizedDimsEl.textContent    = `${targetWidth} × ${targetHeight} px`;
-          resizedSizeEl.textContent    = formatBytes(newSize);
-
-          currentDownloadUrl     = URL.createObjectURL(blob);
-          const ext              = outputMime.split('/')[1] === 'jpeg' ? 'jpg' : outputMime.split('/')[1];
-          const baseName         = activeFile.name.replace(/\.[^/.]+$/, '');
-          downloadBtn.href       = currentDownloadUrl;
-          downloadBtn.download   = `${baseName}_${targetWidth}x${targetHeight}.${ext}`;
-          downloadBtn.style.display = 'inline-flex';
-
-          resultFilename.textContent = `${baseName}_${targetWidth}x${targetHeight}.${ext}`;
-
-          resizeStats.innerHTML = `
-            <div class="stat-item">
-              <span class="stat-label">Original Size</span>
-              <span class="stat-value">${originalWidth} × ${originalHeight}</span>
-              <span class="change-badge" style="background:var(--primary)">${originalWidth}×${originalHeight}px</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">New Size</span>
-              <span class="stat-value">${targetWidth} × ${targetHeight}</span>
-              <span class="change-badge" style="background:#22c55e">${targetWidth}×${targetHeight}px</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">File Size</span>
-              <span class="stat-value">${formatBytes(newSize)}</span>
-              <span class="change-badge" style="background:${isSmaller ? '#22c55e' : '#f59e0b'}">
-                ${isSmaller ? '▼ Smaller' : '▲ Larger'} ${absPct}%
-              </span>
-            </div>
-          `;
-
-          statusArea.style.display     = 'none';
-          resultsDisplay.style.display = 'block';
-          donateReminder.style.display = 'block';
-
-          if (typeof gtag !== 'undefined') {
-            gtag('event', 'image_resized', {
-              event_category: 'tool_usage', event_label: 'resize_image',
-              from_dimensions: `${originalWidth}x${originalHeight}`,
-              to_dimensions: `${targetWidth}x${targetHeight}`,
-              aspect_locked: maintainAspectRatio, transport_type: 'beacon'
-            });
+        const done = (blob) => {
+          setBusy(false);
+          if (!blob || !blob.size) {
+            showError(t(TK + 'err_memory', 'Your browser ran out of memory for this size. Try a smaller size, or use a computer.'));
+            resizedSizeEl.textContent = '—';
+            return;
           }
-        }, outputMime, quality);
-      };
+          showResult(blob, W, H, mime, result.mode);
+        };
+        try { result.canvas.toBlob(done, mime, quality); }
+        catch (_) { done(null); }
+      }, 30);
     }
-
     resizeBtn.addEventListener('click', resizeImage);
+
+    function showResult(blob, W, H, mime, mode) {
+      resultUrl = URL.createObjectURL(blob);
+      const ext      = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+      const baseName = activeFile.name.replace(/\.[^/.]+$/, '');
+      const outName  = `${baseName}_${W}x${H}.${ext}`;
+
+      resizedPreview.src        = resultUrl;
+      resizedDimsEl.textContent = `${W} × ${H} px`;
+      resizedSizeEl.textContent = formatBytes(blob.size);
+      downloadBtn.href          = resultUrl;
+      downloadBtn.download      = outName;
+      downloadBtn.style.display = 'inline-flex';
+      resultFilename.textContent = outName;
+
+      const oldSize = activeFile.size, newSize = blob.size;
+      const diff    = oldSize - newSize;
+      const pct     = Math.abs(diff / oldSize * 100).toFixed(1);
+
+      lastStats = () => {
+        const sizeLabel = diff === 0 ? t(TK + 'same_size', 'Same size')
+          : `${diff > 0 ? '▼' : '▲'} ${diff > 0 ? t(TK + 'smaller', 'Smaller') : t(TK + 'larger', 'Larger')} ${pct}%`;
+        const modeLabel = { cover: t(TK + 'fit_cover', 'Crop to fill'), contain: t(TK + 'fit_contain', 'Fit inside'),
+                            stretch: t(TK + 'fit_stretch', 'Stretch') }[mode];
+        resizeStats.innerHTML = `
+          <div class="stat-item">
+            <span class="stat-label">${esc(t(TK + 'stat_original', 'Original Size'))}</span>
+            <span class="stat-value">${originalWidth} × ${originalHeight}</span>
+            <span class="change-badge" style="background:var(--primary)">${esc(formatBytes(oldSize))}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">${esc(t(TK + 'stat_new', 'New Size'))}</span>
+            <span class="stat-value">${W} × ${H}</span>
+            <span class="change-badge" style="background:#22c55e">${esc(shapeChanges(W, H) ? modeLabel : t(TK + 'same_shape', 'Same shape'))}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">${esc(t(TK + 'stat_size', 'File Size'))}</span>
+            <span class="stat-value">${esc(formatBytes(newSize))}</span>
+            <span class="change-badge" style="background:${diff === 0 ? '#64748b' : diff > 0 ? '#22c55e' : '#f59e0b'}">${esc(sizeLabel)}</span>
+          </div>`;
+      };
+      lastStats();
+
+      clearStatus();
+      resultsDisplay.style.display = 'block';
+      donateReminder.style.display = 'block';
+      resultsDisplay.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      if (typeof gtag !== 'undefined') {
+        gtag('event', 'image_resized', {
+          event_category: 'tool_usage', event_label: 'resize_image',
+          from_dimensions: `${originalWidth}x${originalHeight}`,
+          to_dimensions: `${W}x${H}`, fit_mode: mode,
+          aspect_locked: maintainAspect, transport_type: 'beacon'
+        });
+      }
+    }
 
     // ─── Reset ────────────────────────────────────────────────────────────
     function resetTool() {
-      safeRevoke(currentDownloadUrl);
-      safeRevoke(currentPreviewUrl);
-      currentDownloadUrl = null;
-      currentPreviewUrl  = null;
-      activeFile         = null;
-      originalImageData  = null;
-      originalWidth      = 0;
-      originalHeight     = 0;
-      aspectRatio        = 1;
+      loadToken++;
+      safeRevoke(resultUrl); resultUrl = null;
+      safeRevoke(sourceUrl); sourceUrl = null;
+      sourceImg = null; activeFile = null; lastStats = null;
+      originalWidth = 0; originalHeight = 0;
 
       controls.style.display       = 'none';
-      statusArea.style.display     = 'none';
       resultsDisplay.style.display = 'none';
       donateReminder.style.display = 'none';
       previewArea.style.display    = 'none';
       downloadBtn.style.display    = 'none';
       pngLosslessNote.style.display = 'none';
-      upscaleNote.style.display     = 'none';
-      qualitySlider.disabled        = false;
-      qualitySlider.style.opacity   = '1';
-      imageInput.value              = '';
-      widthInput.value              = '';
-      heightInput.value             = '';
-      maintainAspectRatio           = true;
-      aspectToggle.classList.add('active');
-      aspectToggle.setAttribute('aria-pressed', 'true');
-      aspectToggle.querySelector('.icon').textContent = '🔗';
-      aspectToggle.title = 'Maintain aspect ratio';
-      aspectToggle.setAttribute('aria-label', 'Maintain aspect ratio');
-      qualitySlider.value          = 90;
-      qualityValue.textContent     = '90%';
+      webpNote.style.display       = 'none';
+      upscaleNote.style.display    = 'none';
+      sizeNote.style.display       = 'none';
+      fitMode.style.display        = 'none';
+      qualityBox.style.display     = 'block';
+      clearStatus();
 
+      widthInput.value = ''; heightInput.value = '';
+      setAspect(true);
       clearPresets();
-      originalPreview.src = '';
-      resizedPreview.src  = '';
+      fitOptions[0].click();
+      qualitySlider.value = 90; qualityValue.textContent = '90%';
+
+      originalPreview.removeAttribute('src');
+      resizedPreview.removeAttribute('src');
       originalDimsEl.textContent = '0 × 0 px';
       originalSizeEl.textContent = '0 KB';
       resizedDimsEl.textContent  = '—';
       resizedSizeEl.textContent  = '—';
+      setBusy(false);
+      dropZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+    $('resetBtn').addEventListener('click', resetTool);
+
+    // ─── Language changes: refresh text the script wrote itself ───────────
+    I18N.onChange(() => {
+      setBusy(busy);
+      setAspect(maintainAspect);
+      if (lastStats) lastStats();
+      updateNotes();
+    });
 
     // ─── Back to top ──────────────────────────────────────────────────────
     const backToTop = document.querySelector('.back-to-top');
-    window.addEventListener('scroll', () => { backToTop.style.display = window.pageYOffset > 300 ? 'flex' : 'none'; });
+    window.addEventListener('scroll', () => { backToTop.style.display = window.scrollY > 300 ? 'flex' : 'none'; }, { passive: true });
     backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-
-    // ─── Analytics ────────────────────────────────────────────────────────
-    document.addEventListener('DOMContentLoaded', () => {
-  qualityValue.textContent = `${qualitySlider.value}%`;
-  });
   </script>
   <!-- i18n engine: loads /lang/*.json, swaps data-i18n text, RTL, switcher -->
   <script src="/assets/js/i18n.js" defer></script>
